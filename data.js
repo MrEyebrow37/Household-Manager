@@ -1,0 +1,128 @@
+import { createClient } from "@supabase/supabase-js";
+const key =
+  import.meta.env.VITE_DEMO === "true"
+    ? null
+    : import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+export const db = key
+  ? createClient(import.meta.env.VITE_SUPABASE_URL, key)
+  : null;
+export const tables = ["grocery_items", "recipes", "pantry_items", "notes"];
+export const categories = [
+  "Produce",
+  "Dairy & eggs",
+  "Bakery",
+  "Meat & fish",
+  "Pantry",
+  "Other",
+];
+export const locations = ["pantry", "fridge", "freezer", "other"];
+export function item(
+  item_name,
+  quantity = 1,
+  unit = "",
+  c = 5,
+  is_checked = false,
+) {
+  return { item_name, quantity, unit, category: categories[c], is_checked };
+}
+const seed = [
+  [
+    item("Avocados", 3, "", 0),
+    item("Baby spinach", 1, "bag", 0),
+    item("Lemons", 4, "", 0),
+    item("Oat milk", 1, "carton", 1),
+    item("Eggs", 12, "", 1),
+    item("Sourdough", 1, "loaf", 2),
+    item("Salmon", 2, "fillets", 3),
+    item("Tomatoes", 4, "", 0, true),
+    item("Olive oil", 1, "bottle", 4, true),
+  ],
+  [
+    {
+      title: "Lemon salmon",
+      prep_minutes: 20,
+      instructions:
+        "Season salmon with lemon juice and salt. Bake at 400°F until the center reaches 145°F.",
+      recipe_ingredients: [item("Salmon", 2, "fillets"), item("Lemons")],
+    },
+  ],
+  [
+    {
+      name: "Rice",
+      location: "pantry",
+      quantity: 2,
+      unit: "kg",
+      in_stock: true,
+    },
+    {
+      name: "Butter",
+      location: "fridge",
+      quantity: 0,
+      unit: "pack",
+      in_stock: false,
+    },
+  ],
+  [
+    {
+      title: "Weekend plans",
+      content: "Visit the farmers’ market on Saturday morning.",
+      is_shared: true,
+      user_id: "demo",
+      tags: ["weekend"],
+    },
+  ],
+].map((list) => list.map((x) => ({ ...x, id: crypto.randomUUID() })));
+const cache = "hearth-local-v1";
+export async function check(request) {
+  const { data, error } = await request;
+  if (error) throw error;
+  return data;
+}
+export async function load() {
+  if (!db) {
+    if (!localStorage.getItem(cache))
+      localStorage.setItem(cache, JSON.stringify(seed));
+    return JSON.parse(localStorage.getItem(cache));
+  }
+  return Promise.all(
+    tables.map((t, i) =>
+      check(
+        db
+          .from(t)
+          .select(i === 1 ? "*,recipe_ingredients(*)" : "*")
+          .order(i === 2 ? "name" : i === 3 ? "updated_at" : "created_at", {
+            ascending: i !== 3,
+          }),
+      ),
+    ),
+  );
+}
+export async function write(page, id, changes) {
+  const rows = Array.isArray(changes) ? changes : [changes];
+  if (!db) {
+    const all = await load();
+    if (id)
+      all[page] = changes
+        ? all[page].map((x) => (x.id === id ? { ...x, ...changes } : x))
+        : all[page].filter((x) => x.id !== id);
+    else
+      all[page].push(...rows.map((x) => ({ ...x, id: crypto.randomUUID() })));
+    localStorage.setItem(cache, JSON.stringify(all));
+    return;
+  }
+  const t = db.from(tables[page]);
+  if (!changes) return check(t.delete().eq("id", id).select().single());
+  if (page === 1)
+    return check(
+      db.rpc("save_recipe", {
+        rid: id || null,
+        name: changes.title,
+        steps: changes.instructions,
+        minutes: changes.prep_minutes,
+        ingredients: changes.recipe_ingredients,
+      }),
+    );
+  return check(
+    id ? t.update(changes).eq("id", id).select().single() : t.insert(rows),
+  );
+}

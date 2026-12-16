@@ -1,0 +1,616 @@
+import React, { useEffect, useState, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  House,
+  ShoppingBasket,
+  BookOpen,
+  Refrigerator,
+  NotebookPen,
+  Plus,
+  Check,
+  Leaf,
+  Milk,
+  Croissant,
+  Fish,
+  Package,
+  ShoppingBag,
+  Ellipsis,
+  LogOut,
+  X,
+  Trash2,
+  Lock,
+  Users,
+  Zap,
+} from "lucide-react";
+import "@fontsource/dm-sans/latin-400.css";
+import "@fontsource/dm-sans/latin-600.css";
+import "@fontsource/fraunces/latin-500.css";
+import "./style.css";
+import bag from "./bag.svg";
+import { db, check, load, write, categories, locations, item } from "./data";
+const names = ["Groceries", "Recipes", "Pantry", "Notes"],
+  icons = [ShoppingBasket, BookOpen, Refrigerator, NotebookPen],
+  types = ["item", "recipe", "supply", "note"];
+const brand = (
+  <strong>
+    <House size={27} /> Hearth
+  </strong>
+);
+function App() {
+  const [user, U] = useState(db ? null : { id: "demo" }),
+    [msg, M] = useState("");
+  useEffect(() => {
+    if (db) {
+      const { data } = db.auth.onAuthStateChange((_, s) => U(s?.user));
+      return () => data.subscription.unsubscribe();
+    }
+  }, []);
+  if (user) return <Home key={user.id} user={user} />;
+  return (
+    <main className="login">
+      {brand}
+      <img src={bag} />
+      <h1>Welcome home</h1>
+      <p>Sign in with your household email.</p>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          M("Sending…");
+          try {
+            await check(
+              db.auth.signInWithOtp({
+                email: e.target.email.value,
+                options: {
+                  emailRedirectTo: location.origin + location.pathname,
+                },
+              }),
+            );
+            M("Check your email for a sign-in link.");
+          } catch (err) {
+            M(err.message);
+          }
+        }}
+      >
+        <input name="email" required type="email" placeholder="Email address" />
+        <button className="green">Email me a sign-in link</button>
+      </form>
+      {msg}
+    </main>
+  );
+}
+function Home({ user }) {
+  const [p, P] = useState(0),
+    [data, D] = useState([[], [], [], []]),
+    [edit, E] = useState(null),
+    [err, R] = useState(""),
+    [busy, B] = useState(false),
+    [filter, F] = useState("All"),
+    [query, Q] = useState("");
+  const version = useRef(0);
+  async function refresh() {
+    const v = ++version.current;
+    try {
+      const next = await load();
+      if (v === version.current) D(next);
+    } catch (e) {
+      R(e.message);
+    }
+  }
+  useEffect(() => {
+    refresh();
+    window.addEventListener("focus", refresh);
+    const chan = db
+      ?.channel("shopping")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "grocery_items" },
+        refresh,
+      )
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") refresh();
+      });
+    return () => {
+      window.removeEventListener("focus", refresh);
+      if (chan) db.removeChannel(chan);
+    };
+  }, []);
+  function go(i) {
+    P(i);
+    F("All");
+    Q("");
+    E(null);
+    R("");
+    refresh();
+  }
+  async function save(x, id = edit?.id, page = p) {
+    if (busy) return;
+    B(true);
+    R("");
+    try {
+      await write(page, id, x);
+      E(null);
+      if (page !== p) go(page);
+      else await refresh();
+    } catch (e) {
+      R(e.message);
+    } finally {
+      B(false);
+    }
+  }
+  const list = data[p],
+    done = list.filter((x) => x.is_checked).length;
+  const matched = list.filter((x) =>
+    JSON.stringify([x.title, x.name, x.content, x.tags, x.recipe_ingredients])
+      .toLowerCase()
+      .includes(query.toLowerCase()),
+  );
+  const error = err && <p role="alert">{err}</p>;
+  return (
+    <>
+      <header>
+        <div>
+          {brand}
+          <nav>
+            {names.map((n, i) => {
+              const Icon = icons[i];
+              return (
+                <button
+                  key={n}
+                  className={p === i ? "active" : ""}
+                  onClick={() => go(i)}
+                >
+                  <Icon />
+                  {n}
+                </button>
+              );
+            })}
+          </nav>
+          {db ? (
+            <button
+              title={"Sign out of " + user.email}
+              onClick={() => db.auth.signOut()}
+            >
+              <LogOut /> Sign out
+            </button>
+          ) : (
+            <small>Local demo</small>
+          )}
+        </div>
+      </header>
+      <main>
+        <section className="heading">
+          <h1>{["Grocery list", "Recipes", "Pantry", "Notes"][p]}</h1>
+          <button className="green" onClick={() => E({})}>
+            <Plus /> Add {types[p]}
+          </button>
+        </section>
+        {!edit && error}
+        {p === 0 ? (
+          <div className="layout">
+            <div>
+              <div className="filters">
+                {["All", "To buy", "Checked"].map((s, i) => (
+                  <button
+                    key={s}
+                    className={filter === s ? "selected" : ""}
+                    onClick={() => F(s)}
+                  >
+                    {s}{" "}
+                    <small>{[list.length, list.length - done, done][i]}</small>
+                  </button>
+                ))}
+              </div>
+              {categories.map((cat, i) => {
+                const rows = list.filter(
+                  (x) =>
+                    (categories.includes(x.category) ? x.category : "Other") ===
+                      cat &&
+                    (filter === "All" ||
+                      x.is_checked === (filter === "Checked")),
+                );
+                const Icon = [
+                  Leaf,
+                  Milk,
+                  Croissant,
+                  Fish,
+                  Package,
+                  ShoppingBag,
+                ][i];
+                return rows.length ? (
+                  <article key={cat}>
+                    <h3>
+                      <i className={"color" + i}>
+                        <Icon />
+                      </i>
+                      {cat}
+                      <small>{rows.length}</small>
+                    </h3>
+                    {rows.map((x) => (
+                      <div
+                        key={x.id}
+                        className={"row " + (x.is_checked ? "checked" : "")}
+                      >
+                        <button
+                          role="checkbox"
+                          aria-label={x.item_name}
+                          aria-checked={x.is_checked}
+                          disabled={busy}
+                          onClick={() =>
+                            save({ is_checked: !x.is_checked }, x.id)
+                          }
+                        >
+                          <span>{x.is_checked && <Check />}</span>
+                        </button>
+                        <button className="detail" onClick={() => E(x)}>
+                          <b>{x.item_name}</b>
+                          <em>
+                            {x.quantity} {x.unit}
+                          </em>
+                          <Ellipsis />
+                        </button>
+                      </div>
+                    ))}
+                  </article>
+                ) : null;
+              })}
+              {(!list.length ||
+                (filter === "To buy" && done === list.length) ||
+                (filter === "Checked" && !done)) && (
+                <p>
+                  {!list.length
+                    ? "Add your first grocery above."
+                    : filter === "Checked"
+                      ? "Nothing checked yet."
+                      : "Everything’s in the basket!"}
+                </p>
+              )}
+            </div>
+            <aside>
+              <article className="progress">
+                <img src={bag} />
+                <h2>Shopping progress</h2>
+                <div className="number">
+                  {done} <em>/ {list.length}</em>
+                </div>
+                items checked
+                <progress value={done} max={list.length || 1} />
+              </article>
+              <article className="quick">
+                <h2>
+                  <Zap />
+                  Quick add
+                </h2>
+                {[
+                  "Milk",
+                  "Eggs",
+                  "Bread",
+                  "Bananas",
+                  "Apples",
+                  "Butter",
+                  "Rice",
+                  "Coffee",
+                ].map((s, i) => (
+                  <button
+                    key={s}
+                    disabled={busy}
+                    onClick={() => {
+                      F("All");
+                      save(item(s, 1, "", [1, 1, 2, 0, 0, 1, 4, 4][i]));
+                    }}
+                  >
+                    <Plus />
+                    {s}
+                  </button>
+                ))}
+              </article>
+            </aside>
+          </div>
+        ) : (
+          <>
+            <input
+              placeholder={"Search " + names[p].toLowerCase()}
+              value={query}
+              onChange={(e) => Q(e.target.value)}
+            />
+            <div className="grid">
+              {matched.map((x) => (
+                <article key={x.id}>
+                  <button className="card" onClick={() => E(x)}>
+                    <h2>{x.title || x.name || "Untitled"}</h2>
+                    {p === 3 ? (
+                      <>
+                        <small>
+                          {x.is_shared ? <Users /> : <Lock />}
+                          {x.is_shared ? "Shared" : "Private"}
+                        </small>
+                        <p>{x.content}</p>
+                        {x.tags?.map((t) => "#" + t + " ")}
+                      </>
+                    ) : p === 2 ? (
+                      <p>
+                        {x.location} ·{" "}
+                        {x.in_stock
+                          ? x.quantity + " " + x.unit
+                          : "Out of stock"}
+                      </p>
+                    ) : (
+                      <>
+                        <small>{x.prep_minutes || 0} min</small>
+                        <p>
+                          {x.recipe_ingredients
+                            .map((a) => a.item_name)
+                            .join(", ")}
+                        </p>
+                        <p>{x.instructions}</p>
+                      </>
+                    )}
+                  </button>
+                  {p !== 3 && (
+                    <button
+                      disabled={
+                        busy || (p === 1 && !x.recipe_ingredients.length)
+                      }
+                      onClick={() =>
+                        save(
+                          p === 2
+                            ? item(x.name, 1, x.unit)
+                            : x.recipe_ingredients.map((a) => ({
+                                ...item(a.item_name, a.quantity, a.unit),
+                                added_from_recipe: x.id,
+                              })),
+                          null,
+                          0,
+                        )
+                      }
+                    >
+                      <Plus />
+                      Add {p === 1 ? "ingredients " : ""}to groceries
+                    </button>
+                  )}
+                </article>
+              ))}
+            </div>
+            {!matched.length && (
+              <p>
+                {query
+                  ? "No matches."
+                  : "Add your first " + types[p] + " above."}
+              </p>
+            )}
+          </>
+        )}
+      </main>
+      {edit && (
+        <Editor
+          {...{ p, edit, user, save, busy, error }}
+          close={() => {
+            E(null);
+            R("");
+          }}
+        />
+      )}
+    </>
+  );
+}
+function Editor({ p, edit: x, user, save, busy, error, close }) {
+  const [ingredients, I] = useState(x.recipe_ingredients || [item("")]);
+  const owner = !x.id || x.user_id === user.id;
+  function submit(e) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const updated_at = new Date().toISOString();
+    const quantities = { quantity: +f.quantity, unit: f.unit };
+    save(
+      [
+        {
+          item_name: f.title.trim(),
+          ...quantities,
+          category: f.category,
+          is_checked: !!x.is_checked,
+        },
+        {
+          title: f.title.trim(),
+          instructions: f.body,
+          prep_minutes: f.minutes ? +f.minutes : null,
+          recipe_ingredients:
+            p !== 1
+              ? []
+              : ingredients.map((_, i) =>
+                  item(
+                    f["ingredient" + i].trim(),
+                    +f["amount" + i],
+                    f["unit" + i],
+                  ),
+                ),
+        },
+        {
+          name: f.title.trim(),
+          ...quantities,
+          location: f.location,
+          in_stock: +f.quantity > 0,
+          updated_at,
+        },
+        {
+          title: f.title.trim(),
+          content: f.body,
+          tags: (f.tags || "")
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean),
+          is_shared: owner ? !!f.share : true,
+          updated_at,
+          ...(!x.id ? { user_id: user.id } : {}),
+        },
+      ][p],
+    );
+  }
+  return (
+    <dialog
+      ref={(el) => {
+        if (el && !el.open) el.showModal();
+      }}
+      onCancel={close}
+    >
+      <form onSubmit={submit}>
+        <section>
+          <h2>
+            {x.id ? "Edit" : "Add"} {types[p]}
+          </h2>
+          <button type="button" onClick={close} aria-label="Close">
+            <X />
+          </button>
+        </section>
+        <label>
+          {p % 2 ? "Title" : "Name"}
+          <input
+            autoFocus
+            name="title"
+            pattern=".*\S.*"
+            required
+            defaultValue={x.title || x.name || x.item_name}
+          />
+        </label>
+        {p % 2 === 0 ? (
+          <>
+            <section>
+              <label>
+                Quantity
+                <input
+                  required
+                  type="number"
+                  step="any"
+                  min={p === 2 ? 0 : 0.001}
+                  name="quantity"
+                  defaultValue={x.quantity ?? 1}
+                />
+              </label>
+              <label>
+                Unit
+                <input
+                  name="unit"
+                  defaultValue={x.unit}
+                  placeholder="e.g. kg"
+                />
+              </label>
+            </section>
+            <label>
+              {p ? "Location" : "Category"}
+              <select
+                name={p ? "location" : "category"}
+                defaultValue={p ? x.location : x.category || "Other"}
+              >
+                {(p ? locations : categories).map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+          </>
+        ) : (
+          <>
+            {p === 1 && (
+              <>
+                <label>
+                  Prep time in minutes
+                  <input
+                    name="minutes"
+                    type="number"
+                    min="0"
+                    defaultValue={x.prep_minutes}
+                  />
+                </label>
+                Ingredients
+                {ingredients.map((a, i) => (
+                  <section key={i}>
+                    <input
+                      required
+                      name={"ingredient" + i}
+                      placeholder="Ingredient"
+                      defaultValue={a.item_name}
+                    />
+                    <input
+                      required
+                      type="number"
+                      min=".001"
+                      step="any"
+                      name={"amount" + i}
+                      aria-label="Amount"
+                      defaultValue={a.quantity}
+                    />
+                    <input
+                      name={"unit" + i}
+                      placeholder="Unit"
+                      defaultValue={a.unit}
+                    />
+                  </section>
+                ))}
+                <section>
+                  <button
+                    type="button"
+                    onClick={() => I([...ingredients, item("")])}
+                  >
+                    + Ingredient
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!ingredients.length}
+                    onClick={() => I(ingredients.slice(0, -1))}
+                  >
+                    Remove last
+                  </button>
+                </section>
+              </>
+            )}
+            <label>
+              {p === 1 ? "Instructions" : "Note"}
+              <textarea
+                name="body"
+                rows="5"
+                defaultValue={x.content || x.instructions}
+              />
+            </label>
+            {p === 3 && (
+              <>
+                <label>
+                  Tags
+                  <input
+                    name="tags"
+                    defaultValue={x.tags?.join(", ")}
+                    placeholder="Separate with commas"
+                  />
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    name="share"
+                    disabled={!owner}
+                    defaultChecked={x.is_shared ?? true}
+                  />{" "}
+                  Shared with household
+                </label>
+              </>
+            )}
+          </>
+        )}
+        {error}
+        <section>
+          {owner && x.id && (
+            <button
+              disabled={busy}
+              type="button"
+              onClick={() =>
+                confirm("Delete this " + types[p] + "?") && save(null)
+              }
+            >
+              <Trash2 />
+              Delete
+            </button>
+          )}
+          <button disabled={busy} className="green">
+            Save {types[p]}
+          </button>
+        </section>
+      </form>
+    </dialog>
+  );
+}
+createRoot(document.querySelector("#root")).render(<App />);
