@@ -3,14 +3,10 @@ import {
   Folder,
   FolderPlus,
   Pin,
-  PinOff,
   Trash2,
-  LayoutGrid,
-  List,
   Plus,
   X,
   Users,
-  Lock,
   RotateCcw,
   Pencil,
   NotebookPen,
@@ -377,8 +373,6 @@ export default function Notes({ notes, folders, user, refresh, error }) {
     [folder, F] = useState(null),
     [busy, B] = useState(false),
     [msg, M] = useState("");
-  const pref = "notes-view-" + user.id;
-  const [view, V] = useState(localStorage.getItem(pref) || "grid");
   const byId = new Map(folders.map((f) => [f.id, f]));
   const own = folders.filter((f) => f.user_id === user.id);
   function lineage(id) {
@@ -507,19 +501,6 @@ export default function Notes({ notes, folders, user, refresh, error }) {
               value={query}
               onChange={(e) => Q(e.target.value)}
             />
-            {["grid", "list"].map((v) => (
-              <button
-                key={v}
-                aria-label={v + " view"}
-                aria-pressed={view === v}
-                onClick={() => {
-                  V(v);
-                  localStorage.setItem(pref, v);
-                }}
-              >
-                {v === "grid" ? <LayoutGrid /> : <List />}
-              </button>
-            ))}
           </section>
           {active && (
             <section>
@@ -542,65 +523,24 @@ export default function Notes({ notes, folders, user, refresh, error }) {
             </p>
           )}
           {(error || msg) && <p role="alert">{msg || error}</p>}
-          <div className={"grid " + (view === "list" ? "noteList" : "")}>
-            {rows.map((n) => {
-              const mine = n.user_id === user.id;
-              const group = shared(n.folder_id) || n.is_shared;
-              return (
-                <article key={n.id}>
-                  <section>
-                    <small>
-                      {group || n.shared_email ? <Users /> : <Lock />}
-                      {group
-                        ? "Household"
-                        : n.shared_email
-                          ? mine
-                            ? n.shared_email
-                            : "Shared with you"
-                          : "Private"}
-                    </small>
-                    {!trash && mine && (
-                      <button
-                        aria-label={n.pinned ? "Unpin" : "Pin"}
-                        disabled={busy}
-                        aria-pressed={!!n.pinned}
-                        onClick={() => patch(n, { pinned: !n.pinned })}
-                      >
-                        {n.pinned ? <PinOff /> : <Pin />}
-                      </button>
-                    )}
-                  </section>
-                  <button
-                    className="card"
-                    disabled={trash || busy}
-                    onClick={() => E(n)}
-                  >
-                    <h2>{n.title || "Untitled"}</h2>
-                    {path(n.folder_id) && (
-                      <small>
-                        <Folder />
-                        {path(n.folder_id)}
-                      </small>
-                    )}
-                    {n.content && <p>{n.content}</p>}
-                    {n.tags?.map((t) => "#" + t + " ")}
-                  </button>
-                  {!trash && !!n.checklist?.length && (
-                    <Tasks
-                      items={n.checklist}
-                      busy={busy}
-                      change={(checklist) => patch(n, { checklist })}
-                    />
-                  )}
-                  {mine &&
-                    (trash ? (
-                      <section>
-                        <small>
-                          Expires{" "}
-                          {new Date(
-                            Date.parse(n.deleted_at) + 2592000000,
-                          ).toLocaleDateString()}
-                        </small>
+          {rows.length > 0 && (
+            <ul className="titleRows">
+              {rows.map((n) => {
+                const title = n.title?.trim() || "Untitled";
+                const pin = n.pinned ? "Unpin" : "Pin";
+                return (
+                  <li key={n.id} aria-label={title}>
+                    {trash ? (
+                      <>
+                        <div className="titleText">
+                          {title}
+                          <small>
+                            Expires{" "}
+                            {new Date(
+                              Date.parse(n.deleted_at) + 2592000000,
+                            ).toLocaleDateString()}
+                          </small>
+                        </div>
                         <button
                           disabled={busy}
                           onClick={() => patch(n, { deleted_at: null })}
@@ -608,24 +548,57 @@ export default function Notes({ notes, folders, user, refresh, error }) {
                           <RotateCcw />
                           Restore
                         </button>
-                      </section>
+                      </>
                     ) : (
-                      <button
-                        className="discard"
-                        disabled={busy}
-                        onClick={() => {
-                          if (confirm("Move note to Trash for 30 days?"))
-                            patch(n, { deleted_at: new Date().toISOString() });
-                        }}
-                      >
-                        <Trash2 />
-                        Trash note
-                      </button>
-                    ))}
-                </article>
-              );
-            })}
-          </div>
+                      <>
+                        <button
+                          className="titleText"
+                          title={title}
+                          disabled={busy}
+                          onClick={() => E(n)}
+                        >
+                          {title}
+                        </button>
+                        {n.user_id === user.id && (
+                          <>
+                            <button
+                              title={pin}
+                              aria-label={pin}
+                              aria-pressed={!!n.pinned}
+                              disabled={busy}
+                              onClick={() => patch(n, { pinned: !n.pinned })}
+                            >
+                              <Pin fill={n.pinned ? "currentColor" : "none"} />
+                            </button>
+                            <button
+                              className="discard"
+                              title="Move to Trash"
+                              aria-label="Trash note"
+                              disabled={busy}
+                              onClick={() => {
+                                if (
+                                  confirm(
+                                    "Move “" +
+                                      title +
+                                      "” to Trash for 30 days?",
+                                  )
+                                )
+                                  patch(n, {
+                                    deleted_at: new Date().toISOString(),
+                                  });
+                              }}
+                            >
+                              <Trash2 />
+                            </button>
+                          </>
+                        )}
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {!rows.length && (
             <p>
               {query

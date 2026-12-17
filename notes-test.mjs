@@ -32,19 +32,27 @@ try {
   await p.reload();
   await click("Notes");
   await click("Pin");
-  await p.getByLabel("Boots", { exact: true }).click();
+  assert.equal(
+    await p
+      .locator(".titleRows")
+      .innerText()
+      .then((s) => s.includes("Boots")),
+    false,
+  );
+  assert.equal(await p.evaluate(() => document.body.scrollWidth), 375);
+  await click("Pack");
+  await p.getByLabel("Complete task 1", { exact: true }).click();
   await p.getByText(/Completed/).click();
-  assert(await p.getByLabel("Boots", { exact: true }).isChecked());
+  assert(await p.locator(".tasks input[type=checkbox]").last().isChecked());
   await click("Delete task Maps");
-  await click("list view");
-  await p.getByText("Pack", { exact: true }).click();
+
   await p.selectOption("[name=folder]", { label: "Trips" });
   await click("Save note");
   await p.getByRole("button", { name: /Trips 1/ }).click();
   await click("Edit folder");
   await p.getByLabel("Share with household").check();
   await click("Save folder");
-  await p.getByText("Household", { exact: true }).waitFor();
+  await p.getByText(/Trips · Shared/).waitFor();
   await click("Trash note");
   await p.getByRole("button", { name: "Trash 1" }).click();
   await click("Restore");
@@ -60,7 +68,8 @@ try {
   await p.getByRole("button", { name: "Travel 1" }).click();
   await p.getByText("Pack", { exact: true }).waitFor();
   assert(await p.getByRole("button", { name: "Unpin" }).isVisible());
-  assert.equal(await p.locator(".taskLine label").innerText(), "Hat");
+  await click("Pack");
+  assert.equal(await p.inputValue("[placeholder=Task]"), "Hat");
   assert.equal(await p.evaluate(() => document.body.scrollWidth), 375);
   console.log("passed");
 } finally {

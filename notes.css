@@ -30,36 +30,50 @@
   background: #dbe9dc;
   color: #24563c;
 }
-.noteBody > .grid {
-  align-items: start;
-  grid-template-columns: repeat(auto-fill, minmax(min(325px, 100%), 1fr));
-  margin: 14px 0;
-  gap: 16px;
-}
-.noteBody > .grid.noteList {
-  grid-template-columns: 1fr;
-}
-.noteBody article {
-  margin: 0;
-  padding: 14px;
-}
-.noteBody article > section,
 .noteBody > section {
-  padding: 0 8px;
   overflow-wrap: anywhere;
 }
-.noteBody article > section > small {
+.titleRows {
+  list-style: none;
+  margin: 14px 0;
+  padding: 0;
+  background: white;
+  border: 1px solid #e6e4db;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.titleRows li {
+  display: flex;
+  align-items: center;
+  padding: 6px 9px;
+  gap: 3px;
+}
+.titleRows li + li {
+  border-top: 1px solid #efeee9;
+}
+.titleRows button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.titleRows .titleText {
+  flex: 1;
   min-width: 0;
+  display: block;
+  text-align: left;
   overflow-wrap: anywhere;
+  padding: 10px;
+  font-weight: 600;
+  font-size: 16px;
 }
-.noteBody article .discard {
-  color: #76615a;
-  font-size: 13px;
-  margin: 10px 0 0 auto;
+.titleRows .discard {
+  color: #865948;
 }
-.noteBody .card:disabled {
-  opacity: 1;
-  cursor: default;
+.titleRows .discard:hover {
+  background: #fff0ec;
+  color: #982f20;
+}
+.titleRows button[aria-pressed="false"] {
+  color: #65746b;
 }
 .noteDialog {
   width: min(560px, 94vw);

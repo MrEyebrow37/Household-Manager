@@ -33,8 +33,13 @@ try {
     ["Shirt", "Boots", "Socks"],
   );
   await click("Save note");
-  const labels = p.locator(".taskLine label");
-  assert.deepEqual(await labels.allTextContents(), ["Shirt", "Boots", "Socks"]);
+  await click("Pack");
+  const labels = p.locator("[placeholder=Task]");
+  assert.deepEqual(await labels.evaluateAll((ns) => ns.map((n) => n.value)), [
+    "Shirt",
+    "Boots",
+    "Socks",
+  ]);
   await p.locator(".grip").last().scrollIntoViewIfNeeded();
   const cd = await p.context().newCDPSession(p);
   const start = await p.locator(".grip").last().boundingBox(),
@@ -48,11 +53,21 @@ try {
       type,
       touchPoints: y ? [{ x: start.x + 13, y }] : [],
     });
+  await click("Save note");
   await p.reload();
   await click("Notes");
-  assert.deepEqual(await labels.allTextContents(), ["Socks", "Shirt", "Boots"]);
+  await click("Pack");
+  assert.deepEqual(await labels.evaluateAll((ns) => ns.map((n) => n.value)), [
+    "Socks",
+    "Shirt",
+    "Boots",
+  ]);
   await p.locator(".grip").first().press("ArrowDown");
-  assert.deepEqual(await labels.allTextContents(), ["Shirt", "Socks", "Boots"]);
+  assert.deepEqual(await labels.evaluateAll((ns) => ns.map((n) => n.value)), [
+    "Shirt",
+    "Socks",
+    "Boots",
+  ]);
   console.log("passed");
 } finally {
   await b.close();
