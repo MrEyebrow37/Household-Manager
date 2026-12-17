@@ -1,10 +1,8 @@
-import { SortTasks } from "./SortTasks";
+import Notes from "./Notes";
 import { PasskeyLogin, Security, Session } from "./Passkeys";
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Folder,
-  ListChecks,
   House,
   ShoppingBasket,
   BookOpen,
@@ -22,8 +20,6 @@ import {
   LogOut,
   X,
   Trash2,
-  Lock,
-  Users,
   Zap,
 } from "lucide-react";
 import "@fontsource/dm-sans/latin-400.css";
@@ -152,7 +148,6 @@ function App() {
   );
 }
 function Home({ user }) {
-  const [folder, setFolder] = useState(null);
   const [p, P] = useState(0),
     [data, D] = useState([[], [], [], []]),
     [edit, E] = useState(null),
@@ -189,7 +184,6 @@ function Home({ user }) {
     };
   }, []);
   function go(i) {
-    setFolder(null);
     P(i);
     F("All");
     Q("");
@@ -202,18 +196,7 @@ function Home({ user }) {
     B(true);
     R("");
     try {
-      await write(
-        page,
-        id,
-        x,
-        page === 3
-          ? (edit || data[3].find((n) => n.id === id))?.updated_at
-          : null,
-      );
-      if (page === 3 && edit && x) {
-        Q("");
-        if (folder !== null) setFolder(x.folder);
-      }
+      await write(page, id, x);
       E(null);
       if (page !== p) go(page);
       else await refresh();
@@ -225,23 +208,10 @@ function Home({ user }) {
   }
   const list = data[p],
     done = list.filter((x) => x.is_checked).length;
-  const folders = [
-    ...new Set(data[3].map((n) => n.folder).filter(Boolean)),
-  ].sort();
-  const matched = list.filter(
-    (x) =>
-      (p !== 3 || folder === null || (x.folder || "") === folder) &&
-      JSON.stringify([
-        x.title,
-        x.name,
-        x.content,
-        x.tags,
-        x.folder,
-        x.checklist?.map((t) => t.text),
-        x.recipe_ingredients,
-      ])
-        .toLowerCase()
-        .includes(query.toLowerCase()),
+  const matched = list.filter((x) =>
+    JSON.stringify([x.title, x.name, x.content, x.tags, x.recipe_ingredients])
+      .toLowerCase()
+      .includes(query.toLowerCase()),
   );
   const error = err && <p role="alert">{err}</p>;
   return (
@@ -283,244 +253,177 @@ function Home({ user }) {
           )}
         </div>
       </header>
-      <main>
-        <section className="heading">
-          <h1>{["Grocery list", "Recipes", "Pantry", "Notes"][p]}</h1>
-          <button className="green" onClick={() => E({})}>
-            <Plus /> Add {types[p]}
-          </button>
-        </section>
-        {!edit && error}
-        {p === 3 && (
-          <div className="folders">
-            {[null, "", ...folders].map((f) => (
-              <button
-                key={JSON.stringify(f)}
-                aria-pressed={f === folder}
-                onClick={() => setFolder(f)}
-              >
-                <Folder />
-                {f === null ? "All notes" : f || "Unfiled"}
-                <small>
-                  {
-                    list.filter((n) => f === null || (n.folder || "") === f)
-                      .length
-                  }
-                </small>
-              </button>
-            ))}
-          </div>
-        )}
-        {p === 0 ? (
-          <div className="layout">
-            <div>
-              <div className="filters">
-                {["All", "To buy", "Checked"].map((s, i) => (
-                  <button
-                    key={s}
-                    className={filter === s ? "selected" : ""}
-                    onClick={() => F(s)}
-                  >
-                    {s}{" "}
-                    <small>{[list.length, list.length - done, done][i]}</small>
-                  </button>
-                ))}
-              </div>
-              {categories.map((cat, i) => {
-                const rows = list.filter(
-                  (x) =>
-                    (categories.includes(x.category) ? x.category : "Other") ===
-                      cat &&
-                    (filter === "All" ||
-                      x.is_checked === (filter === "Checked")),
-                );
-                const Icon = [
-                  Leaf,
-                  Milk,
-                  Croissant,
-                  Fish,
-                  Package,
-                  ShoppingBag,
-                ][i];
-                return rows.length ? (
-                  <article key={cat}>
-                    <h3>
-                      <i className={"color" + i}>
-                        <Icon />
-                      </i>
-                      {cat}
-                      <small>{rows.length}</small>
-                    </h3>
-                    {rows.map((x) => (
-                      <div
-                        key={x.id}
-                        className={"row " + (x.is_checked ? "checked" : "")}
-                      >
-                        <button
-                          role="checkbox"
-                          aria-label={x.item_name}
-                          aria-checked={x.is_checked}
-                          disabled={busy}
-                          onClick={() =>
-                            save({ is_checked: !x.is_checked }, x.id)
-                          }
-                        >
-                          <span>{x.is_checked && <Check />}</span>
-                        </button>
-                        <button className="detail" onClick={() => E(x)}>
-                          <b>{x.item_name}</b>
-                          <em>
-                            {x.quantity} {x.unit}
-                          </em>
-                          <Ellipsis />
-                        </button>
-                      </div>
-                    ))}
-                  </article>
-                ) : null;
-              })}
-              {(!list.length ||
-                (filter === "To buy" && done === list.length) ||
-                (filter === "Checked" && !done)) && (
-                <p>
-                  {!list.length
-                    ? "Add your first grocery above."
-                    : filter === "Checked"
-                      ? "Nothing checked yet."
-                      : "Everything’s in the basket!"}
-                </p>
-              )}
-            </div>
-            <aside>
-              <article className="progress">
-                <img src={bag} />
-                <h2>Shopping progress</h2>
-                <div className="number">
-                  {done} <em>/ {list.length}</em>
-                </div>
-                items checked
-                <progress value={done} max={list.length || 1} />
-              </article>
-              <article className="quick">
-                <h2>
-                  <Zap />
-                  Quick add
-                </h2>
-                {[
-                  "Milk",
-                  "Eggs",
-                  "Bread",
-                  "Bananas",
-                  "Apples",
-                  "Butter",
-                  "Rice",
-                  "Coffee",
-                ].map((s, i) => (
-                  <button
-                    key={s}
-                    disabled={busy}
-                    onClick={() => {
-                      F("All");
-                      save(item(s, 1, "", [1, 1, 2, 0, 0, 1, 4, 4][i]));
-                    }}
-                  >
-                    <Plus />
-                    {s}
-                  </button>
-                ))}
-              </article>
-            </aside>
-          </div>
-        ) : (
-          <>
-            <input
-              placeholder={"Search " + names[p].toLowerCase()}
-              value={query}
-              onChange={(e) => Q(e.target.value)}
-            />
-            <div className="grid">
-              {matched.map((x) => (
-                <article key={x.id}>
-                  <button className="card" onClick={() => E(x)}>
-                    <h2>{x.title || x.name || "Untitled"}</h2>
-                    {p === 3 ? (
-                      <>
-                        <small>
-                          {x.is_shared || x.shared_email ? <Users /> : <Lock />}
-                          {audience(x, user)}
-                        </small>
-                        {x.folder && (
-                          <small>
-                            <Folder />
-                            {x.folder}
-                          </small>
-                        )}
-                        <p>{x.content}</p>
-                        {x.tags?.map((t) => "#" + t + " ")}
-                      </>
-                    ) : p === 2 ? (
-                      <p>
-                        {x.location} ·{" "}
-                        {x.in_stock
-                          ? x.quantity + " " + x.unit
-                          : "Out of stock"}
-                      </p>
-                    ) : (
-                      <>
-                        <small>{x.prep_minutes || 0} min</small>
-                        <p>
-                          {x.recipe_ingredients
-                            .map((a) => a.item_name)
-                            .join(", ")}
-                        </p>
-                        <p>{x.instructions}</p>
-                      </>
-                    )}
-                  </button>
-                  {p === 3 && x.checklist?.length > 0 && (
-                    <div className="tasks">
+      {p === 3 ? (
+        <Notes
+          user={user}
+          notes={data[3]}
+          folders={data[4] || []}
+          refresh={refresh}
+          error={error}
+        />
+      ) : (
+        <main>
+          <section className="heading">
+            <h1>{["Grocery list", "Recipes", "Pantry", "Notes"][p]}</h1>
+            <button className="green" onClick={() => E({})}>
+              <Plus /> Add {types[p]}
+            </button>
+          </section>
+          {!edit && error}
+          {p === 0 ? (
+            <div className="layout">
+              <div>
+                <div className="filters">
+                  {["All", "To buy", "Checked"].map((s, i) => (
+                    <button
+                      key={s}
+                      className={filter === s ? "selected" : ""}
+                      onClick={() => F(s)}
+                    >
+                      {s}{" "}
                       <small>
-                        <ListChecks />
-                        {x.checklist.filter((t) => t.done).length} of{" "}
-                        {x.checklist.length} complete
+                        {[list.length, list.length - done, done][i]}
                       </small>
-                      <SortTasks
-                        items={x.checklist}
-                        busy={busy}
-                        commit={(checklist) =>
-                          save(
-                            { checklist, updated_at: new Date().toISOString() },
-                            x.id,
-                          )
-                        }
-                      >
-                        {(t, i) => (
-                          <label key={i}>
-                            <input
-                              type="checkbox"
-                              checked={t.done}
-                              disabled={busy}
-                              onChange={() =>
-                                save(
-                                  {
-                                    checklist: x.checklist.map((task, j) =>
-                                      i === j
-                                        ? { ...task, done: !task.done }
-                                        : task,
-                                    ),
-                                    updated_at: new Date().toISOString(),
-                                  },
-                                  x.id,
-                                )
-                              }
-                            />
-                            {t.done ? <s>{t.text}</s> : t.text}
-                          </label>
-                        )}
-                      </SortTasks>
-                    </div>
-                  )}
-                  {p !== 3 && (
+                    </button>
+                  ))}
+                </div>
+                {categories.map((cat, i) => {
+                  const rows = list.filter(
+                    (x) =>
+                      (categories.includes(x.category)
+                        ? x.category
+                        : "Other") === cat &&
+                      (filter === "All" ||
+                        x.is_checked === (filter === "Checked")),
+                  );
+                  const Icon = [
+                    Leaf,
+                    Milk,
+                    Croissant,
+                    Fish,
+                    Package,
+                    ShoppingBag,
+                  ][i];
+                  return rows.length ? (
+                    <article key={cat}>
+                      <h3>
+                        <i className={"color" + i}>
+                          <Icon />
+                        </i>
+                        {cat}
+                        <small>{rows.length}</small>
+                      </h3>
+                      {rows.map((x) => (
+                        <div
+                          key={x.id}
+                          className={"row " + (x.is_checked ? "checked" : "")}
+                        >
+                          <button
+                            role="checkbox"
+                            aria-label={x.item_name}
+                            aria-checked={x.is_checked}
+                            disabled={busy}
+                            onClick={() =>
+                              save({ is_checked: !x.is_checked }, x.id)
+                            }
+                          >
+                            <span>{x.is_checked && <Check />}</span>
+                          </button>
+                          <button className="detail" onClick={() => E(x)}>
+                            <b>{x.item_name}</b>
+                            <em>
+                              {x.quantity} {x.unit}
+                            </em>
+                            <Ellipsis />
+                          </button>
+                        </div>
+                      ))}
+                    </article>
+                  ) : null;
+                })}
+                {(!list.length ||
+                  (filter === "To buy" && done === list.length) ||
+                  (filter === "Checked" && !done)) && (
+                  <p>
+                    {!list.length
+                      ? "Add your first grocery above."
+                      : filter === "Checked"
+                        ? "Nothing checked yet."
+                        : "Everything’s in the basket!"}
+                  </p>
+                )}
+              </div>
+              <aside>
+                <article className="progress">
+                  <img src={bag} />
+                  <h2>Shopping progress</h2>
+                  <div className="number">
+                    {done} <em>/ {list.length}</em>
+                  </div>
+                  items checked
+                  <progress value={done} max={list.length || 1} />
+                </article>
+                <article className="quick">
+                  <h2>
+                    <Zap />
+                    Quick add
+                  </h2>
+                  {[
+                    "Milk",
+                    "Eggs",
+                    "Bread",
+                    "Bananas",
+                    "Apples",
+                    "Butter",
+                    "Rice",
+                    "Coffee",
+                  ].map((s, i) => (
+                    <button
+                      key={s}
+                      disabled={busy}
+                      onClick={() => {
+                        F("All");
+                        save(item(s, 1, "", [1, 1, 2, 0, 0, 1, 4, 4][i]));
+                      }}
+                    >
+                      <Plus />
+                      {s}
+                    </button>
+                  ))}
+                </article>
+              </aside>
+            </div>
+          ) : (
+            <>
+              <input
+                placeholder={"Search " + names[p].toLowerCase()}
+                value={query}
+                onChange={(e) => Q(e.target.value)}
+              />
+              <div className="grid">
+                {matched.map((x) => (
+                  <article key={x.id}>
+                    <button className="card" onClick={() => E(x)}>
+                      <h2>{x.title || x.name || "Untitled"}</h2>
+                      {p === 2 ? (
+                        <p>
+                          {x.location} ·{" "}
+                          {x.in_stock
+                            ? x.quantity + " " + x.unit
+                            : "Out of stock"}
+                        </p>
+                      ) : (
+                        <>
+                          <small>{x.prep_minutes || 0} min</small>
+                          <p>
+                            {x.recipe_ingredients
+                              .map((a) => a.item_name)
+                              .join(", ")}
+                          </p>
+                          <p>{x.instructions}</p>
+                        </>
+                      )}
+                    </button>
                     <button
                       disabled={
                         busy || (p === 1 && !x.recipe_ingredients.length)
@@ -541,23 +444,23 @@ function Home({ user }) {
                       <Plus />
                       Add {p === 1 ? "ingredients " : ""}to groceries
                     </button>
-                  )}
-                </article>
-              ))}
-            </div>
-            {!matched.length && (
-              <p>
-                {query
-                  ? "No matches."
-                  : "Add your first " + types[p] + " above."}
-              </p>
-            )}
-          </>
-        )}
-      </main>
+                  </article>
+                ))}
+              </div>
+              {!matched.length && (
+                <p>
+                  {query
+                    ? "No matches."
+                    : "Add your first " + types[p] + " above."}
+                </p>
+              )}
+            </>
+          )}
+        </main>
+      )}
       {edit && (
         <Editor
-          {...{ p, edit, user, save, busy, error, folders, folder }}
+          {...{ p, edit, user, save, busy, error }}
           close={() => {
             E(null);
             R("");
@@ -567,41 +470,8 @@ function Home({ user }) {
     </>
   );
 }
-function audience(x, user) {
-  return x.is_shared
-    ? "Household"
-    : x.shared_email
-      ? x.user_id === user.id
-        ? "Shared with " + x.shared_email
-        : "Shared with you"
-      : "Private";
-}
-function Editor({
-  folders,
-  folder,
-  p,
-  edit: x,
-  user,
-  save,
-  busy,
-  error,
-  close,
-}) {
+function Editor({ p, edit: x, user, save, busy, error, close }) {
   const [ingredients, I] = useState(x.recipe_ingredients || [item("")]);
-  const [tasks, setTasks] = useState(x.checklist || []);
-  const [people, setPeople] = useState([]);
-  const [warning, setWarning] = useState("");
-  useEffect(() => {
-    if (p !== 3) return;
-    if (!db) {
-      setPeople(["alex@example.com"]);
-      return;
-    }
-    check(db.rpc("note_recipients"))
-      .then(setPeople)
-      .catch(() => setWarning("Could not load household members."));
-  }, [p]);
-  const owner = !x.id || x.user_id === user.id;
   function submit(e) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
@@ -636,26 +506,6 @@ function Editor({
           location: f.location,
           in_stock: +f.quantity > 0,
           updated_at,
-        },
-        {
-          title: f.title.trim(),
-          content: f.body,
-          tags: (f.tags || "")
-            .split(",")
-            .map((t) => t.trim())
-            .filter(Boolean),
-          folder: (f.folder || "").trim(),
-          checklist: tasks
-            .map((t) => ({ ...t, text: t.text.trim() }))
-            .filter((t) => t.text),
-          ...(owner
-            ? {
-                is_shared: f.share === "household",
-                shared_email: f.share?.includes("@") ? f.share : null,
-              }
-            : {}),
-          updated_at,
-          ...(!x.id ? { user_id: user.id } : {}),
         },
       ][p],
     );
@@ -784,115 +634,11 @@ function Editor({
                 defaultValue={x.content || x.instructions}
               />
             </label>
-            {p === 3 && (
-              <>
-                <label>
-                  Tags
-                  <input
-                    name="tags"
-                    defaultValue={x.tags?.join(", ")}
-                    placeholder="Separate with commas"
-                  />
-                </label>
-                <label>
-                  Folder
-                  <input
-                    name="folder"
-                    list="folders"
-                    defaultValue={x.folder ?? folder ?? ""}
-                    placeholder="Choose or type a new folder"
-                  />
-                </label>
-                <datalist id="folders">
-                  {folders.map((f) => (
-                    <option key={f} value={f} />
-                  ))}
-                </datalist>
-                {owner ? (
-                  <label>
-                    Share with
-                    <select
-                      name="share"
-                      defaultValue={
-                        x.shared_email ||
-                        (x.is_shared ? "household" : "private")
-                      }
-                    >
-                      <option value="private">Only me</option>
-                      <option value="household">Entire household</option>
-                      {[
-                        ...new Set([x.shared_email, ...people].filter(Boolean)),
-                      ].map((email) => (
-                        <option key={email} value={email}>
-                          {email}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : (
-                  <small>
-                    <Users />
-                    {audience(x, user)} · Only the owner can change sharing
-                  </small>
-                )}
-                {warning}
-                <div className="tasks">
-                  <small>
-                    <ListChecks />
-                    Checklist
-                  </small>
-                  <SortTasks items={tasks} busy={busy} commit={setTasks}>
-                    {(t, i) => {
-                      const change = (patch) =>
-                        setTasks(
-                          tasks.map((a, j) =>
-                            i === j ? { ...a, ...patch } : a,
-                          ),
-                        );
-                      return (
-                        <section key={i}>
-                          <input
-                            type="checkbox"
-                            aria-label={"Complete task " + (i + 1)}
-                            checked={t.done}
-                            onChange={() => change({ done: !t.done })}
-                          />
-                          <input
-                            aria-label={"Task " + (i + 1)}
-                            placeholder="Task"
-                            value={t.text}
-                            onChange={(e) => change({ text: e.target.value })}
-                          />
-                          <button
-                            type="button"
-                            aria-label="Remove task"
-                            onClick={() =>
-                              setTasks(tasks.filter((_, j) => j !== i))
-                            }
-                          >
-                            <X />
-                          </button>
-                        </section>
-                      );
-                    }}
-                  </SortTasks>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setTasks([...tasks, { done: false, text: "" }])
-                    }
-                  >
-                    <Plus />
-                    Add task
-                  </button>
-                </div>
-              </>
-            )}
           </>
         )}
         {error}
         <section>
-          {owner && x.id && (
+          {x.id && (
             <button
               disabled={busy}
               type="button"

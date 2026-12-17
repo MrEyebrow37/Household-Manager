@@ -8,7 +8,13 @@ export const db = key
       auth: { flowType: "pkce" },
     })
   : null;
-export const tables = ["grocery_items", "recipes", "pantry_items", "notes"];
+export const tables = [
+  "grocery_items",
+  "recipes",
+  "pantry_items",
+  "notes",
+  "note_folders",
+];
 export const categories = [
   "Produce",
   "Dairy & eggs",
@@ -84,7 +90,9 @@ export async function load() {
   if (!db) {
     if (!localStorage.getItem(cache))
       localStorage.setItem(cache, JSON.stringify(seed));
-    return JSON.parse(localStorage.getItem(cache));
+    const all = JSON.parse(localStorage.getItem(cache));
+    all[4] ??= [];
+    return all;
   }
   return Promise.all(
     tables.map((t, i) =>
@@ -92,9 +100,12 @@ export async function load() {
         db
           .from(t)
           .select(i === 1 ? "*,recipe_ingredients(*)" : "*")
-          .order(i === 2 ? "name" : i === 3 ? "updated_at" : "created_at", {
-            ascending: i !== 3,
-          }),
+          .order(
+            i === 2 || i === 4 ? "name" : i === 3 ? "updated_at" : "created_at",
+            {
+              ascending: i !== 3,
+            },
+          ),
       ),
     ),
   );
@@ -142,4 +153,49 @@ export async function write(page, id, changes, version) {
   return check(
     id ? t.update(changes).eq("id", id).select().single() : t.insert(rows),
   );
+}
+
+export async function persistNote(id, patch, version) {
+  if (!db) {
+    const all = await load();
+    const row = {
+      ...all[3].find((n) => n.id === id),
+      ...patch,
+      id: id || crypto.randomUUID(),
+      updated_at: new Date().toISOString(),
+    };
+    all[3] = [row, ...all[3].filter((n) => n.id !== id)];
+    localStorage.setItem(cache, JSON.stringify(all));
+    return row;
+  }
+  if (!id) return check(db.from("notes").insert(patch).select().single());
+  return write(3, id, patch, version);
+}
+export async function persistFolder(id, patch) {
+  if (db) {
+    const table = db.from("note_folders");
+    return check(
+      (id
+        ? (patch ? table.update(patch) : table.delete()).eq("id", id)
+        : table.insert(patch)
+      )
+        .select()
+        .single(),
+    );
+  }
+  const all = await load();
+  const row = {
+    ...all[4].find((f) => f.id === id),
+    user_id: "demo",
+    ...patch,
+    id: id || crypto.randomUUID(),
+  };
+  all[4] = all[4].filter((f) => f.id !== id);
+  if (patch) all[4].push(row);
+  else
+    all[3].forEach((n) => {
+      if (n.folder_id === id) n.folder_id = null;
+    });
+  localStorage.setItem(cache, JSON.stringify(all));
+  return row;
 }

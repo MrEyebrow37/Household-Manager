@@ -20,3 +20,9 @@ Apply notes.sql then security.sql after household.sql for new installations. Kee
 Use .env.local with VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY for development. Never use a privileged key in Vite. Run npm run demo for local-only examples. Use vite build --mode demo only for local smoke tests. Production builds require both settings. Preview deployments need separate configuration before use. Login links must open in the same browser profile as the request.
 
 Do not store banking credentials or access tokens in this app. Financial data needs separate per-user access controls, mandatory strong authentication and a reviewed server-side integration before connecting any accounts.
+
+## Notes organization
+
+Run organize.sql once after security.sql. Folder owners manage their hierarchy and file their own notes. Household sharing applies to all descendants in addition to any direct note shares. Removing a folder requires deleting its subfolders first and leaves its notes unfiled. Only owners can pin, trash and restore notes. Recovery expires after 30 days, with an hourly pg_cron cleanup.
+
+Serve a demo build on localhost port 4384 for node notes-test.mjs and node reorder-test.mjs. Use a fresh browser profile with demo data only.

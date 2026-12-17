@@ -1,0 +1,124 @@
+.noteLayout {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 28px;
+}
+.noteLayout aside {
+  background: #f2f2eb;
+  align-self: start;
+  border-radius: 16px;
+  padding: 10px;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.noteLayout aside button {
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  text-align: left;
+  min-height: 44px;
+}
+.noteLayout aside button:first-child {
+  color: #28634b;
+  background: white;
+  margin-bottom: 8px;
+}
+.noteLayout aside small {
+  margin-left: auto;
+}
+.notebook button[aria-pressed="true"] {
+  background: #dbe9dc;
+  color: #24563c;
+}
+.noteBody > .grid {
+  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(325px, 100%), 1fr));
+  margin: 14px 0;
+  gap: 16px;
+}
+.noteBody > .grid.noteList {
+  grid-template-columns: 1fr;
+}
+.noteBody article {
+  margin: 0;
+  padding: 14px;
+}
+.noteBody article > section,
+.noteBody > section {
+  padding: 0 8px;
+  overflow-wrap: anywhere;
+}
+.noteBody article > section > small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.noteBody article .discard {
+  color: #76615a;
+  font-size: 13px;
+  margin: 10px 0 0 auto;
+}
+.noteBody .card:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.noteDialog {
+  width: min(560px, 94vw);
+}
+.noteDialog > label {
+  display: block;
+  margin: 12px 0;
+}
+.noteDialog > .green {
+  margin-left: auto;
+}
+.noteDialog > section {
+  position: sticky;
+  top: -26px;
+  background: white;
+  z-index: 2;
+  padding: 8px 0;
+}
+.noteDialog > section small {
+  margin-left: auto;
+}
+.taskLine section label {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  min-height: 44px;
+}
+.taskLine section button {
+  color: #796f65;
+  flex: none;
+}
+.taskLine section button svg {
+  width: 16px;
+}
+.noteDialog .tasks,
+.noteBody .tasks {
+  padding: 10px 0;
+}
+@media (max-width: 760px) {
+  .noteLayout {
+    grid-template-columns: 100%;
+    gap: 14px;
+  }
+  .noteLayout aside {
+    display: flex;
+    overflow: auto;
+    white-space: nowrap;
+    padding: 6px;
+  }
+  .noteLayout aside button:first-child {
+    margin: 0;
+  }
+  .noteDialog {
+    padding: 18px;
+  }
+  .noteDialog > section {
+    top: -18px;
+  }
+  .noteBody > section {
+    padding: 0;
+  }
+}

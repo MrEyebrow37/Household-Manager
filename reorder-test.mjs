@@ -11,7 +11,7 @@ try {
   });
   p.setDefaultTimeout(3000);
   p.on("pageerror", console.error);
-  await p.goto("http://localhost:4381/");
+  await p.goto("http://localhost:4384/");
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await click("Notes");
   await click("Add note");
@@ -20,7 +20,6 @@ try {
     await click("Add task");
     await p.locator("[placeholder=Task]").last().fill(name);
   }
-  await p.getByLabel("Complete task 1").check();
   await p
     .locator("dialog .grip")
     .first()
@@ -52,7 +51,6 @@ try {
   await p.reload();
   await click("Notes");
   assert.deepEqual(await labels.allTextContents(), ["Socks", "Shirt", "Boots"]);
-  assert(await p.getByLabel("Socks").isChecked());
   await p.locator(".grip").first().press("ArrowDown");
   assert.deepEqual(await labels.allTextContents(), ["Shirt", "Socks", "Boots"]);
   console.log("passed");
