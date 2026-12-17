@@ -95,7 +95,7 @@ export async function check(request) {
   if (error) throw error;
   return data;
 }
-export async function load() {
+export async function load(page) {
   if (!db) {
     if (!localStorage.getItem(cache))
       localStorage.setItem(cache, JSON.stringify(seed));
@@ -105,17 +105,27 @@ export async function load() {
   }
   return Promise.all(
     tables.map((t, i) =>
-      check(
-        db
-          .from(t)
-          .select(i === 1 ? "*,recipe_ingredients(*)" : "*")
-          .order(
-            i === 2 || i === 4 ? "name" : i === 3 ? "updated_at" : "created_at",
-            {
-              ascending: i !== 3,
-            },
+      page !== undefined && i !== page && !(page === 3 && i === 4)
+        ? []
+        : check(
+            db
+              .from(t)
+              .select(
+                i === 1
+                  ? "id,title,category,prep_minutes,instructions,recipe_ingredients(item_name,quantity,unit,position)"
+                  : "*",
+              )
+              .order(
+                i === 2 || i === 4
+                  ? "name"
+                  : i === 3
+                    ? "updated_at"
+                    : "created_at",
+                {
+                  ascending: i !== 3,
+                },
+              ),
           ),
-      ),
     ),
   );
 }
@@ -151,7 +161,8 @@ export async function write(page, id, changes, version) {
   if (!changes) return check(t.delete().eq("id", id).select().single());
   if (page === 1)
     return check(
-      db.rpc("save_recipe", {
+      db.rpc("save_categorized_recipe", {
+        folder: changes.category,
         rid: id || null,
         name: changes.title,
         steps: changes.instructions,

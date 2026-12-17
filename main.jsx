@@ -1,3 +1,4 @@
+import { Recipes, sections } from "./Recipes";
 import { useBulk } from "./Bulk";
 import { deleteGroceries } from "./data";
 import Notes from "./Notes";
@@ -165,11 +166,18 @@ function Home({ user }) {
     [busy, B] = useState(false),
     [filter, F] = useState("All"),
     [query, Q] = useState("");
+  const [folder, setFolder] = useState("");
   const version = useRef(0);
+  const currentPage = useRef(p);
+  currentPage.current = p;
   async function refresh() {
+    if (currentPage.current !== p) return;
     const v = ++version.current;
     try {
-      const next = await load();
+      const next = await load(p);
+      if (p === 1)
+        for (const r of next[1])
+          r.recipe_ingredients.sort((a, b) => a.position - b.position);
       if (v === version.current) D(next);
     } catch (e) {
       R(e.message);
@@ -178,28 +186,32 @@ function Home({ user }) {
   useEffect(() => {
     refresh();
     window.addEventListener("focus", refresh);
-    const chan = db
-      ?.channel("shopping")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "grocery_items" },
-        refresh,
-      )
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") refresh();
-      });
+    const chan =
+      p !== 0
+        ? null
+        : db
+            ?.channel("shopping")
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "grocery_items" },
+              refresh,
+            )
+            .subscribe((status) => {
+              if (status === "SUBSCRIBED") refresh();
+            });
     return () => {
       window.removeEventListener("focus", refresh);
       if (chan) db.removeChannel(chan);
     };
-  }, []);
+  }, [p]);
   function go(i) {
     P(i);
     F("All");
     Q("");
     E(null);
     R("");
-    refresh();
+    setFolder("");
+    if (i === p) refresh();
   }
   async function save(x, id = edit?.id, page = p) {
     if (busy) return;
@@ -207,6 +219,7 @@ function Home({ user }) {
     R("");
     try {
       await write(page, id, x);
+      if (page === 1) setFolder(x?.category || folder);
       if (page === 0 && !id) {
         Q("");
         F("To buy");
@@ -222,11 +235,10 @@ function Home({ user }) {
   }
   const list = data[p],
     done = list.filter((x) => x.is_checked).length;
-  const matched = list.filter((x) =>
-    JSON.stringify([x.title, x.name, x.content, x.recipe_ingredients])
-      .toLowerCase()
-      .includes(query.toLowerCase()),
-  );
+  const matched =
+    p === 2
+      ? list.filter((x) => x.name.toLowerCase().includes(query.toLowerCase()))
+      : [];
   const groceryMatches = list.filter(
     (x) =>
       x.item_name?.toLowerCase().includes(query.trim().toLowerCase()) &&
@@ -301,12 +313,17 @@ function Home({ user }) {
         <main>
           <section className="heading">
             <h1>{["Grocery list", "Recipes", "Pantry", "Notes"][p]}</h1>
-            <button className="green" onClick={() => E({})}>
+            <button
+              className="green"
+              onClick={() => E(p === 1 ? { category: folder || "Meals" } : {})}
+            >
               <Plus /> Add {types[p]}
             </button>
           </section>
           {!edit && error}
-          {p === 0 ? (
+          {p === 1 ? (
+            <Recipes {...{ list, folder, setFolder, save, busy }} edit={E} />
+          ) : p === 0 ? (
             <div className="layout">
               <div>
                 <input
@@ -504,44 +521,19 @@ function Home({ user }) {
                   <article key={x.id}>
                     <button className="card" onClick={() => E(x)}>
                       <h2>{x.title || x.name || "Untitled"}</h2>
-                      {p === 2 ? (
-                        <p>
-                          {x.location} ·{" "}
-                          {x.in_stock
-                            ? x.quantity + " " + x.unit
-                            : "Out of stock"}
-                        </p>
-                      ) : (
-                        <>
-                          <small>{x.prep_minutes || 0} min</small>
-                          <p>
-                            {x.recipe_ingredients
-                              .map((a) => a.item_name)
-                              .join(", ")}
-                          </p>
-                          <p>{x.instructions}</p>
-                        </>
-                      )}
+                      <p>
+                        {x.location} ·{" "}
+                        {x.in_stock
+                          ? x.quantity + " " + x.unit
+                          : "Out of stock"}
+                      </p>
                     </button>
                     <button
-                      disabled={
-                        busy || (p === 1 && !x.recipe_ingredients.length)
-                      }
-                      onClick={() =>
-                        save(
-                          p === 2
-                            ? item(x.name, 1, x.unit)
-                            : x.recipe_ingredients.map((a) => ({
-                                ...item(a.item_name, a.quantity, a.unit),
-                                added_from_recipe: x.id,
-                              })),
-                          null,
-                          0,
-                        )
-                      }
+                      disabled={busy}
+                      onClick={() => save(item(x.name, 1, x.unit), null, 0)}
                     >
                       <Plus />
-                      Add {p === 1 ? "ingredients " : ""}to groceries
+                      Add to groceries
                     </button>
                   </article>
                 ))}
@@ -587,6 +579,7 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
         {
           title: f.title.trim(),
           instructions: f.body,
+          category: f.recipeFolder,
           prep_minutes: f.minutes ? +f.minutes : null,
           recipe_ingredients:
             p !== 1
@@ -594,7 +587,7 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
               : ingredients.map((_, i) =>
                   item(
                     f["ingredient" + i].trim(),
-                    +f["amount" + i],
+                    f["amount" + i] ? +f["amount" + i] : null,
                     f["unit" + i],
                   ),
                 ),
@@ -675,6 +668,17 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
             {p === 1 && (
               <>
                 <label>
+                  Folder
+                  <select
+                    name="recipeFolder"
+                    defaultValue={x.category || "Meals"}
+                  >
+                    {sections.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
                   Prep time in minutes
                   <input
                     name="minutes"
@@ -693,13 +697,13 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
                       defaultValue={a.item_name}
                     />
                     <input
-                      required
+                      placeholder="Qty"
                       type="number"
                       min=".001"
                       step="any"
                       name={"amount" + i}
                       aria-label="Amount"
-                      defaultValue={a.quantity}
+                      defaultValue={a.quantity ?? ""}
                     />
                     <input
                       name={"unit" + i}

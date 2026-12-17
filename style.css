@@ -614,3 +614,41 @@ input.grocerySearch {
   background: #faf9f5;
   border-bottom: 1px solid #e6e4db;
 }
+.book,
+.cook {
+  max-width: 760px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+.book section,
+.cook section {
+  margin-bottom: 16px;
+}
+.cook {
+  padding: clamp(14px, 4vw, 36px);
+}
+.cook h2 {
+  font-size: 30px;
+  margin: 8px 0 22px;
+}
+.cook h3 {
+  margin: 24px 0 12px;
+  padding: 0;
+}
+.cook li,
+.cook p {
+  line-height: 1.65;
+}
+.cook p {
+  white-space: pre-wrap;
+  color: #253d32;
+}
+.cook ul {
+  padding-left: 20px;
+}
+.cook li {
+  padding: 4px 0;
+}
+.cook strong {
+  color: #28634b;
+}
