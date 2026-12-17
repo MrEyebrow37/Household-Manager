@@ -1,3 +1,4 @@
+import { PasskeyLogin, Security, Session } from "./Passkeys";
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -43,17 +44,35 @@ function App() {
     [msg, M] = useState("");
   useEffect(() => {
     if (db) {
-      const { data } = db.auth.onAuthStateChange((_, s) => U(s?.user));
+      const { data } = db.auth.onAuthStateChange((_, s) => {
+        if (!s) return U(null);
+        const payload = s.access_token
+          .split(".")[1]
+          .replace(/-/g, "+")
+          .replace(/_/g, "/");
+        U({
+          ...s.user,
+          activityId: JSON.parse(atob(payload)).session_id || s.user.id,
+        });
+      });
       return () => data.subscription.unsubscribe();
     }
   }, []);
-  if (user) return <Home key={user.id} user={user} />;
+  if (user)
+    return db ? (
+      <Session user={user} key={user.activityId}>
+        <Home user={user} />
+      </Session>
+    ) : (
+      <Home user={user} />
+    );
   return (
     <main className="login">
       {brand}
       <img src={bag} />
       <h1>Welcome home</h1>
-      <p>Sign in with your household email.</p>
+      <PasskeyLogin />
+      <p>Or use your household email.</p>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -195,10 +214,17 @@ function Home({ user }) {
               );
             })}
           </nav>
+          {db && <Security user={user} />}
           {db ? (
             <button
               title={"Sign out of " + user.email}
-              onClick={() => db.auth.signOut()}
+              onClick={async () => {
+                const { error } = await db.auth.signOut();
+                if (!error)
+                  localStorage.removeItem("hearth-activity-" + user.activityId);
+                else
+                  alert("Could not sign out. Check your connection and retry.");
+              }}
             >
               <LogOut /> Sign out
             </button>

@@ -443,3 +443,50 @@ dialog {
 .grid article {
   min-width: 0;
 }
+.keyLogin {
+  margin: 22px auto 0;
+  width: 100%;
+}
+.security {
+  overflow-wrap: anywhere;
+}
+.security h3 {
+  padding: 12px 0 0;
+  border-top: 1px solid #e5e5dc;
+}
+.security article {
+  padding: 14px;
+  margin: 12px 0;
+}
+.security small {
+  margin: 8px 0;
+  line-height: 1.5;
+}
+.security article button:last-child {
+  color: #953e31;
+}
+@media (max-width: 1080px) {
+  header > div {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 14px 0;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-around;
+  }
+}
+@media (max-width: 520px) {
+  header > div > button {
+    font-size: 13px;
+    padding: 6px;
+    gap: 4px;
+  }
+  strong {
+    font-size: 22px;
+  }
+  header > div {
+    gap: 5px;
+  }
+}
