@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Folder,
+  ListChecks,
   House,
   ShoppingBasket,
   BookOpen,
@@ -79,6 +81,7 @@ function App() {
   );
 }
 function Home({ user }) {
+  const [folder, setFolder] = useState(null);
   const [p, P] = useState(0),
     [data, D] = useState([[], [], [], []]),
     [edit, E] = useState(null),
@@ -115,6 +118,7 @@ function Home({ user }) {
     };
   }, []);
   function go(i) {
+    setFolder(null);
     P(i);
     F("All");
     Q("");
@@ -127,7 +131,18 @@ function Home({ user }) {
     B(true);
     R("");
     try {
-      await write(page, id, x);
+      await write(
+        page,
+        id,
+        x,
+        page === 3
+          ? (edit || data[3].find((n) => n.id === id))?.updated_at
+          : null,
+      );
+      if (page === 3 && edit && x) {
+        Q("");
+        if (folder !== null) setFolder(x.folder);
+      }
       E(null);
       if (page !== p) go(page);
       else await refresh();
@@ -139,10 +154,23 @@ function Home({ user }) {
   }
   const list = data[p],
     done = list.filter((x) => x.is_checked).length;
-  const matched = list.filter((x) =>
-    JSON.stringify([x.title, x.name, x.content, x.tags, x.recipe_ingredients])
-      .toLowerCase()
-      .includes(query.toLowerCase()),
+  const folders = [
+    ...new Set(data[3].map((n) => n.folder).filter(Boolean)),
+  ].sort();
+  const matched = list.filter(
+    (x) =>
+      (p !== 3 || folder === null || (x.folder || "") === folder) &&
+      JSON.stringify([
+        x.title,
+        x.name,
+        x.content,
+        x.tags,
+        x.folder,
+        x.checklist?.map((t) => t.text),
+        x.recipe_ingredients,
+      ])
+        .toLowerCase()
+        .includes(query.toLowerCase()),
   );
   const error = err && <p role="alert">{err}</p>;
   return (
@@ -185,6 +213,26 @@ function Home({ user }) {
           </button>
         </section>
         {!edit && error}
+        {p === 3 && (
+          <div className="folders">
+            {[null, "", ...folders].map((f) => (
+              <button
+                key={JSON.stringify(f)}
+                aria-pressed={f === folder}
+                onClick={() => setFolder(f)}
+              >
+                <Folder />
+                {f === null ? "All notes" : f || "Unfiled"}
+                <small>
+                  {
+                    list.filter((n) => f === null || (n.folder || "") === f)
+                      .length
+                  }
+                </small>
+              </button>
+            ))}
+          </div>
+        )}
         {p === 0 ? (
           <div className="layout">
             <div>
@@ -320,9 +368,15 @@ function Home({ user }) {
                     {p === 3 ? (
                       <>
                         <small>
-                          {x.is_shared ? <Users /> : <Lock />}
-                          {x.is_shared ? "Shared" : "Private"}
+                          {x.is_shared || x.shared_email ? <Users /> : <Lock />}
+                          {audience(x, user)}
                         </small>
+                        {x.folder && (
+                          <small>
+                            <Folder />
+                            {x.folder}
+                          </small>
+                        )}
                         <p>{x.content}</p>
                         {x.tags?.map((t) => "#" + t + " ")}
                       </>
@@ -345,6 +399,38 @@ function Home({ user }) {
                       </>
                     )}
                   </button>
+                  {p === 3 && x.checklist?.length > 0 && (
+                    <div className="tasks">
+                      <small>
+                        <ListChecks />
+                        {x.checklist.filter((t) => t.done).length} of{" "}
+                        {x.checklist.length} complete
+                      </small>
+                      {x.checklist.map((t, i) => (
+                        <label key={i}>
+                          <input
+                            type="checkbox"
+                            checked={t.done}
+                            disabled={busy}
+                            onChange={() =>
+                              save(
+                                {
+                                  checklist: x.checklist.map((task, j) =>
+                                    i === j
+                                      ? { ...task, done: !task.done }
+                                      : task,
+                                  ),
+                                  updated_at: new Date().toISOString(),
+                                },
+                                x.id,
+                              )
+                            }
+                          />
+                          {t.done ? <s>{t.text}</s> : t.text}
+                        </label>
+                      ))}
+                    </div>
+                  )}
                   {p !== 3 && (
                     <button
                       disabled={
@@ -382,7 +468,7 @@ function Home({ user }) {
       </main>
       {edit && (
         <Editor
-          {...{ p, edit, user, save, busy, error }}
+          {...{ p, edit, user, save, busy, error, folders, folder }}
           close={() => {
             E(null);
             R("");
@@ -392,8 +478,40 @@ function Home({ user }) {
     </>
   );
 }
-function Editor({ p, edit: x, user, save, busy, error, close }) {
+function audience(x, user) {
+  return x.is_shared
+    ? "Household"
+    : x.shared_email
+      ? x.user_id === user.id
+        ? "Shared with " + x.shared_email
+        : "Shared with you"
+      : "Private";
+}
+function Editor({
+  folders,
+  folder,
+  p,
+  edit: x,
+  user,
+  save,
+  busy,
+  error,
+  close,
+}) {
   const [ingredients, I] = useState(x.recipe_ingredients || [item("")]);
+  const [tasks, setTasks] = useState(x.checklist || []);
+  const [people, setPeople] = useState([]);
+  const [warning, setWarning] = useState("");
+  useEffect(() => {
+    if (p !== 3) return;
+    if (!db) {
+      setPeople(["alex@example.com"]);
+      return;
+    }
+    check(db.rpc("note_recipients"))
+      .then(setPeople)
+      .catch(() => setWarning("Could not load household members."));
+  }, [p]);
   const owner = !x.id || x.user_id === user.id;
   function submit(e) {
     e.preventDefault();
@@ -437,7 +555,16 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
             .split(",")
             .map((t) => t.trim())
             .filter(Boolean),
-          is_shared: owner ? !!f.share : true,
+          folder: (f.folder || "").trim(),
+          checklist: tasks
+            .map((t) => ({ ...t, text: t.text.trim() }))
+            .filter((t) => t.text),
+          ...(owner
+            ? {
+                is_shared: f.share === "household",
+                shared_email: f.share?.includes("@") ? f.share : null,
+              }
+            : {}),
           updated_at,
           ...(!x.id ? { user_id: user.id } : {}),
         },
@@ -579,14 +706,93 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
                   />
                 </label>
                 <label>
+                  Folder
                   <input
-                    type="checkbox"
-                    name="share"
-                    disabled={!owner}
-                    defaultChecked={x.is_shared ?? true}
-                  />{" "}
-                  Shared with household
+                    name="folder"
+                    list="folders"
+                    defaultValue={x.folder ?? folder ?? ""}
+                    placeholder="Choose or type a new folder"
+                  />
                 </label>
+                <datalist id="folders">
+                  {folders.map((f) => (
+                    <option key={f} value={f} />
+                  ))}
+                </datalist>
+                {owner ? (
+                  <label>
+                    Share with
+                    <select
+                      name="share"
+                      defaultValue={
+                        x.shared_email ||
+                        (x.is_shared ? "household" : "private")
+                      }
+                    >
+                      <option value="private">Only me</option>
+                      <option value="household">Entire household</option>
+                      {[
+                        ...new Set([x.shared_email, ...people].filter(Boolean)),
+                      ].map((email) => (
+                        <option key={email} value={email}>
+                          {email}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <small>
+                    <Users />
+                    {audience(x, user)} · Only the owner can change sharing
+                  </small>
+                )}
+                {warning}
+                <div className="tasks">
+                  <small>
+                    <ListChecks />
+                    Checklist
+                  </small>
+                  {tasks.map((t, i) => {
+                    const change = (patch) =>
+                      setTasks(
+                        tasks.map((a, j) => (i === j ? { ...a, ...patch } : a)),
+                      );
+                    return (
+                      <section key={i}>
+                        <input
+                          type="checkbox"
+                          aria-label={"Complete task " + (i + 1)}
+                          checked={t.done}
+                          onChange={() => change({ done: !t.done })}
+                        />
+                        <input
+                          aria-label={"Task " + (i + 1)}
+                          placeholder="Task"
+                          value={t.text}
+                          onChange={(e) => change({ text: e.target.value })}
+                        />
+                        <button
+                          type="button"
+                          aria-label="Remove task"
+                          onClick={() =>
+                            setTasks(tasks.filter((_, j) => j !== i))
+                          }
+                        >
+                          <X />
+                        </button>
+                      </section>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTasks([...tasks, { done: false, text: "" }])
+                    }
+                  >
+                    <Plus />
+                    Add task
+                  </button>
+                </div>
               </>
             )}
           </>

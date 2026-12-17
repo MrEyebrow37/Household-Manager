@@ -97,7 +97,7 @@ export async function load() {
     ),
   );
 }
-export async function write(page, id, changes) {
+export async function write(page, id, changes, version) {
   const rows = Array.isArray(changes) ? changes : [changes];
   if (!db) {
     const all = await load();
@@ -111,6 +111,21 @@ export async function write(page, id, changes) {
     return;
   }
   const t = db.from(tables[page]);
+  if (page === 3 && id && changes && version) {
+    const row = await check(
+      t
+        .update(changes)
+        .eq("id", id)
+        .eq("updated_at", version)
+        .select()
+        .maybeSingle(),
+    );
+    if (!row)
+      throw Error(
+        "This note changed or is unavailable. Refresh before editing again.",
+      );
+    return row;
+  }
   if (!changes) return check(t.delete().eq("id", id).select().single());
   if (page === 1)
     return check(

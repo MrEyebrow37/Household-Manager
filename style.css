@@ -397,3 +397,49 @@ form section input:first-child:not(:last-child) {
     padding: 0 5px;
   }
 }
+.folders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.folders button {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.folders [aria-pressed="true"] {
+  background: #deebdd;
+}
+.tasks {
+  border-top: 1px solid #e6e4db;
+  padding: 12px 10px 0;
+}
+.tasks label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  padding-top: 8px;
+}
+.tasks input[type="checkbox"] {
+  accent-color: #24583f;
+  width: 19px !important;
+  height: 19px;
+  flex: none;
+  cursor: pointer;
+}
+.tasks s {
+  color: #69736c;
+}
+dialog form {
+  min-width: 0;
+  grid-template-columns: 100%;
+}
+dialog {
+  max-height: 90dvh;
+  overflow: auto;
+}
+.grid article {
+  min-width: 0;
+}
