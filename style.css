@@ -703,17 +703,81 @@ input.grocerySearch {
   font-weight: 400;
   text-transform: capitalize;
 }
-.stockRow .stockCount {
-  max-width: 24%;
+
+.stepper {
+  display: grid;
+  grid-template-columns: 32px minmax(26px, auto) 32px;
+  max-width: 32%;
+  align-items: center;
+  text-align: center;
+  border-radius: 9px;
+  margin: 2px 0;
+  background: #edf4ec;
+  color: #205338;
+}
+.stepper.buy {
+  background: #fff2dd;
+  color: #844508;
+  margin-left: 4px;
+}
+.stepper small {
+  grid-column: 1/-1;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: inherit;
+  line-height: 14px;
+  padding-top: 2px;
+}
+.stockRow .stepper button,
+.stepper output {
+  min-width: 0;
+  color: inherit;
+  min-height: 30px;
+  font-size: 14px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
-  text-decoration: underline dotted #93ad9e;
-  text-underline-offset: 4px;
 }
-.stockRow button:nth-child(3),
-.stockRow button:nth-child(5) {
-  background: #edf4ec;
-  border-radius: 9px;
+.stockRow .stepper button:hover {
+  background: #0001;
+}
+.stepper .stockCount {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+@media (max-width: 430px) {
+  .stockName small {
+    display: block;
+    margin: 0;
+  }
+  .stockRow button.stockName {
+    padding: 2px;
+  }
+  .stockRow {
+    padding: 0 2px;
+  }
+  .stepper {
+    grid-template-columns: 28px minmax(22px, auto) 28px;
+  }
+}
+@media (max-width: 355px) {
+  .stockRow {
+    display: grid;
+    grid-template-columns: 32px 1fr 1fr;
+  }
+  .stockRow button.stockName {
+    grid-column: 2/4;
+  }
+  .stepper.hand {
+    grid-column: 2;
+  }
+  .stepper {
+    max-width: none;
+    grid-template-columns: 1fr 1fr 1fr;
+  }
 }
 .stockRow svg {
   width: 17px;

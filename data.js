@@ -320,3 +320,53 @@ export async function favoriteItems() {
       .order("name"),
   );
 }
+
+export const supplyKey = (name, unit) =>
+  JSON.stringify([name, unit].map((v) => (v || "").trim().toLowerCase()));
+export async function toBuyTotals() {
+  const rows = db
+    ? await check(
+        db
+          .from("grocery_items")
+          .select("item_name,unit,quantity")
+          .eq("is_checked", false),
+      )
+    : (await load())[0].filter((g) => !g.is_checked);
+  const totals = new Map();
+  for (const row of rows) {
+    const key = supplyKey(row.item_name, row.unit);
+    totals.set(
+      key,
+      Number(((totals.get(key) || 0) + row.quantity).toPrecision(14)),
+    );
+  }
+  return totals;
+}
+export async function changeToBuy(x, delta) {
+  if (db) return check(db.rpc("adjust_to_buy", { target: x.id, delta }));
+  const all = await load();
+  const key = supplyKey(x.name, x.unit);
+  const matches = all[0].filter(
+    (g) => !g.is_checked && supplyKey(g.item_name, g.unit) === key,
+  );
+  if (delta === 1) {
+    if (matches.length) matches[0].quantity++;
+    else
+      all[0].push({
+        ...item(x.name, 1, x.unit),
+        id: crypto.randomUUID(),
+        category: x.category || "Other",
+      });
+  } else {
+    let left = 1;
+    for (const g of matches) {
+      const take = Math.min(left, g.quantity);
+      g.quantity -= take;
+      left -= take;
+      if (!g.quantity) all[0] = all[0].filter((y) => y !== g);
+      if (!left) break;
+    }
+  }
+  localStorage.setItem(cache, JSON.stringify(all));
+  return (await toBuyTotals()).get(key) || 0;
+}

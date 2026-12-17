@@ -618,20 +618,6 @@ function Home({ user }) {
                 edit={E}
                 adjust={adjust}
                 toggleStar={(x) => save({ favorite: !x.favorite }, x.id)}
-                shop={(x) =>
-                  save(
-                    item(
-                      x.name,
-                      1,
-                      x.unit,
-                      categories.includes(x.category)
-                        ? categories.indexOf(x.category)
-                        : categories.length - 1,
-                    ),
-                    null,
-                    0,
-                  )
-                }
               />
             </>
           )}

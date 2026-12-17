@@ -1,8 +1,69 @@
-import React, { useState } from "react";
-import { Minus, Plus, ShoppingBasket, Star } from "lucide-react";
-import { categories, locations } from "./data";
+import React, { useState, useRef, useEffect } from "react";
+import { Minus, Plus, Star } from "lucide-react";
+import {
+  categories,
+  locations,
+  db,
+  supplyKey,
+  toBuyTotals,
+  changeToBuy,
+} from "./data";
 
-export function Pantry({ rows, busy, edit, adjust, shop, toggleStar }) {
+export function Pantry({ rows, busy, edit, adjust, toggleStar }) {
+  const [totals, setTotals] = useState(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const version = useRef(0);
+  useEffect(() => {
+    let timer;
+    async function refresh() {
+      const v = ++version.current;
+      try {
+        const next = await toBuyTotals();
+        if (v === version.current) {
+          setTotals(next);
+          setError("");
+        }
+      } catch (e) {
+        if (v === version.current) setError(e.message);
+      }
+    }
+    refresh();
+    const channel = db
+      ?.channel("pantry-shopping")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "grocery_items" },
+        () => {
+          clearTimeout(timer);
+          timer = setTimeout(refresh, 200);
+        },
+      )
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") refresh();
+      });
+    window.addEventListener("focus", refresh);
+    return () => {
+      ++version.current;
+      clearTimeout(timer);
+      window.removeEventListener("focus", refresh);
+      if (channel) db.removeChannel(channel);
+    };
+  }, []);
+  async function buy(x, delta) {
+    if (pending) return;
+    setPending(true);
+    setError("");
+    try {
+      const n = await changeToBuy(x, delta);
+      ++version.current;
+      setTotals((t) => new Map(t).set(supplyKey(x.name, x.unit), n));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setPending(false);
+    }
+  }
   const [target, pick] = useState(null);
   const [location, setLocation] = useState("");
   const [stock, setStock] = useState("");
@@ -17,6 +78,7 @@ export function Pantry({ rows, busy, edit, adjust, shop, toggleStar }) {
   }
   return (
     <>
+      {error && <p role="alert">{error}</p>}
       <section className="stockFilters">
         <select
           aria-label="Storage location"
@@ -51,66 +113,94 @@ export function Pantry({ rows, busy, edit, adjust, shop, toggleStar }) {
                 {category}
                 <small>{items.length}</small>
               </h3>
-              {items.map((x) => (
-                <div className="stockRow" key={x.id}>
-                  <button
-                    className="stockStar"
-                    aria-label={
-                      "Favorite " + x.name + (x.unit ? " " + x.unit : "")
-                    }
-                    title={
-                      x.favorite ? "Remove from favorites" : "Add to favorites"
-                    }
-                    aria-pressed={!!x.favorite}
-                    disabled={busy}
-                    onClick={() => toggleStar(x)}
-                  >
-                    <Star fill={x.favorite ? "currentColor" : "none"} />
-                  </button>
-                  <button
-                    className="stockName"
-                    disabled={busy}
-                    onClick={() => edit(x)}
-                  >
-                    <b>{x.name}</b>
-                    <small>
-                      {x.location}
-                      {x.unit ? " · " + x.unit : ""}
-                    </small>
-                  </button>
-                  <button
-                    disabled={busy || !(x.quantity > 0)}
-                    aria-label={"Decrease " + x.name}
-                    onClick={() => adjust(x, -1)}
-                  >
-                    <Minus />
-                  </button>
-                  <button
-                    className="stockCount"
-                    title="Adjust quantity"
-                    disabled={busy}
-                    onClick={() => pick(x)}
-                    aria-label={x.name + " quantity"}
-                  >
-                    {x.quantity ?? 0}
-                  </button>
-                  <button
-                    disabled={busy}
-                    aria-label={"Increase " + x.name}
-                    onClick={() => adjust(x, 1)}
-                  >
-                    <Plus />
-                  </button>
-                  <button
-                    disabled={busy}
-                    aria-label={"Add " + x.name + " to groceries"}
-                    title="Add to groceries"
-                    onClick={() => shop(x)}
-                  >
-                    <ShoppingBasket />
-                  </button>
-                </div>
-              ))}
+              {items.map((x) => {
+                const count = totals?.get(supplyKey(x.name, x.unit)) ?? 0;
+                return (
+                  <div className="stockRow" key={x.id}>
+                    <button
+                      className="stockStar"
+                      aria-label={
+                        "Favorite " + x.name + (x.unit ? " " + x.unit : "")
+                      }
+                      title={
+                        x.favorite
+                          ? "Remove from favorites"
+                          : "Add to favorites"
+                      }
+                      aria-pressed={!!x.favorite}
+                      disabled={busy}
+                      onClick={() => toggleStar(x)}
+                    >
+                      <Star fill={x.favorite ? "currentColor" : "none"} />
+                    </button>
+                    <button
+                      className="stockName"
+                      disabled={busy}
+                      onClick={() => edit(x)}
+                    >
+                      <b>{x.name}</b>
+                      <small>
+                        {x.location}
+                        {x.unit ? " · " + x.unit : ""}
+                      </small>
+                    </button>
+                    <div
+                      className="stepper hand"
+                      role="group"
+                      aria-label={"On hand " + x.name}
+                    >
+                      <small>On hand</small>{" "}
+                      <button
+                        disabled={busy || !(x.quantity > 0)}
+                        aria-label={"Decrease " + x.name}
+                        onClick={() => adjust(x, -1)}
+                      >
+                        <Minus />
+                      </button>
+                      <button
+                        className="stockCount"
+                        title="Adjust quantity"
+                        disabled={busy}
+                        onClick={() => pick(x)}
+                        aria-label={x.name + " quantity"}
+                      >
+                        {x.quantity ?? 0}
+                      </button>
+                      <button
+                        disabled={busy}
+                        aria-label={"Increase " + x.name}
+                        onClick={() => adjust(x, 1)}
+                      >
+                        <Plus />
+                      </button>
+                    </div>
+                    <div
+                      className="stepper buy"
+                      role="group"
+                      aria-label={"To buy " + x.name}
+                    >
+                      <small>To buy</small>
+                      <button
+                        disabled={pending || busy || !totals || count <= 0}
+                        aria-label={"Decrease groceries " + x.name}
+                        onClick={() => buy(x, -1)}
+                      >
+                        <Minus />
+                      </button>
+                      <output aria-label={x.name + " to buy"}>
+                        {totals ? count : "…"}
+                      </output>
+                      <button
+                        disabled={pending || busy || !totals}
+                        aria-label={"Increase groceries " + x.name}
+                        onClick={() => buy(x, 1)}
+                      >
+                        <Plus />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </article>
           ),
       )}
