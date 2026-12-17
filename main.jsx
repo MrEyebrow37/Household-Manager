@@ -1,3 +1,4 @@
+import { SortTasks } from "./SortTasks";
 import { PasskeyLogin, Security, Session } from "./Passkeys";
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -483,29 +484,40 @@ function Home({ user }) {
                         {x.checklist.filter((t) => t.done).length} of{" "}
                         {x.checklist.length} complete
                       </small>
-                      {x.checklist.map((t, i) => (
-                        <label key={i}>
-                          <input
-                            type="checkbox"
-                            checked={t.done}
-                            disabled={busy}
-                            onChange={() =>
-                              save(
-                                {
-                                  checklist: x.checklist.map((task, j) =>
-                                    i === j
-                                      ? { ...task, done: !task.done }
-                                      : task,
-                                  ),
-                                  updated_at: new Date().toISOString(),
-                                },
-                                x.id,
-                              )
-                            }
-                          />
-                          {t.done ? <s>{t.text}</s> : t.text}
-                        </label>
-                      ))}
+                      <SortTasks
+                        items={x.checklist}
+                        busy={busy}
+                        commit={(checklist) =>
+                          save(
+                            { checklist, updated_at: new Date().toISOString() },
+                            x.id,
+                          )
+                        }
+                      >
+                        {(t, i) => (
+                          <label key={i}>
+                            <input
+                              type="checkbox"
+                              checked={t.done}
+                              disabled={busy}
+                              onChange={() =>
+                                save(
+                                  {
+                                    checklist: x.checklist.map((task, j) =>
+                                      i === j
+                                        ? { ...task, done: !task.done }
+                                        : task,
+                                    ),
+                                    updated_at: new Date().toISOString(),
+                                  },
+                                  x.id,
+                                )
+                              }
+                            />
+                            {t.done ? <s>{t.text}</s> : t.text}
+                          </label>
+                        )}
+                      </SortTasks>
                     </div>
                   )}
                   {p !== 3 && (
@@ -829,37 +841,41 @@ function Editor({
                     <ListChecks />
                     Checklist
                   </small>
-                  {tasks.map((t, i) => {
-                    const change = (patch) =>
-                      setTasks(
-                        tasks.map((a, j) => (i === j ? { ...a, ...patch } : a)),
+                  <SortTasks items={tasks} busy={busy} commit={setTasks}>
+                    {(t, i) => {
+                      const change = (patch) =>
+                        setTasks(
+                          tasks.map((a, j) =>
+                            i === j ? { ...a, ...patch } : a,
+                          ),
+                        );
+                      return (
+                        <section key={i}>
+                          <input
+                            type="checkbox"
+                            aria-label={"Complete task " + (i + 1)}
+                            checked={t.done}
+                            onChange={() => change({ done: !t.done })}
+                          />
+                          <input
+                            aria-label={"Task " + (i + 1)}
+                            placeholder="Task"
+                            value={t.text}
+                            onChange={(e) => change({ text: e.target.value })}
+                          />
+                          <button
+                            type="button"
+                            aria-label="Remove task"
+                            onClick={() =>
+                              setTasks(tasks.filter((_, j) => j !== i))
+                            }
+                          >
+                            <X />
+                          </button>
+                        </section>
                       );
-                    return (
-                      <section key={i}>
-                        <input
-                          type="checkbox"
-                          aria-label={"Complete task " + (i + 1)}
-                          checked={t.done}
-                          onChange={() => change({ done: !t.done })}
-                        />
-                        <input
-                          aria-label={"Task " + (i + 1)}
-                          placeholder="Task"
-                          value={t.text}
-                          onChange={(e) => change({ text: e.target.value })}
-                        />
-                        <button
-                          type="button"
-                          aria-label="Remove task"
-                          onClick={() =>
-                            setTasks(tasks.filter((_, j) => j !== i))
-                          }
-                        >
-                          <X />
-                        </button>
-                      </section>
-                    );
-                  })}
+                    }}
+                  </SortTasks>
                   <button
                     type="button"
                     onClick={() =>
