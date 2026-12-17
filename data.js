@@ -237,3 +237,49 @@ export async function deleteGroceries(rows) {
     );
   }
 }
+
+export async function adjustStock(target, delta) {
+  if (db) return check(db.rpc("adjust_stock", { target, delta }).single());
+  const all = await load();
+  const row = all[2].find((x) => x.id === target);
+  row.quantity = Math.max(0, row.quantity + delta);
+  row.in_stock = row.quantity > 0;
+  localStorage.setItem(cache, JSON.stringify(all));
+  return row;
+}
+
+export async function stockChecked(ids) {
+  if (db) return check(db.rpc("stock_checked", { ids }));
+  const all = await load();
+  const norm = (s) => (s || "").trim().toLowerCase();
+  const moving = all[0].filter((x) => x.is_checked && ids.includes(x.id));
+  for (const x of moving) {
+    if (!(x.quantity > 0))
+      throw Error("Check grocery quantities before moving.");
+    let row = all[2].find(
+      (y) =>
+        norm(y.name) === norm(x.item_name) && norm(y.unit) === norm(x.unit),
+    );
+    if (!row) {
+      row = {
+        id: crypto.randomUUID(),
+        name: x.item_name,
+        quantity: 0,
+        unit: x.unit,
+        category: x.category,
+        location:
+          x.category === "Frozen"
+            ? "freezer"
+            : ["Meat & seafood", "Dairy & eggs"].includes(x.category)
+              ? "fridge"
+              : "pantry",
+      };
+      all[2].push(row);
+    }
+    row.quantity += x.quantity;
+    row.in_stock = true;
+  }
+  all[0] = all[0].filter((x) => !moving.includes(x));
+  localStorage.setItem(cache, JSON.stringify(all));
+  return moving.length;
+}

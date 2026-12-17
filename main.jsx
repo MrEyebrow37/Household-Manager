@@ -1,3 +1,5 @@
+import { Pantry } from "./Pantry";
+import { adjustStock, stockChecked } from "./data";
 import { Recipes, sections } from "./Recipes";
 import { useBulk } from "./Bulk";
 import { deleteGroceries } from "./data";
@@ -186,6 +188,7 @@ function Home({ user }) {
   useEffect(() => {
     refresh();
     window.addEventListener("focus", refresh);
+    let timer;
     const chan =
       p !== 0
         ? null
@@ -194,17 +197,75 @@ function Home({ user }) {
             .on(
               "postgres_changes",
               { event: "*", schema: "public", table: "grocery_items" },
-              refresh,
+              () => {
+                clearTimeout(timer);
+                timer = setTimeout(refresh, 250);
+              },
             )
             .subscribe((status) => {
               if (status === "SUBSCRIBED") refresh();
             });
     return () => {
+      clearTimeout(timer);
       window.removeEventListener("focus", refresh);
       if (chan) db.removeChannel(chan);
     };
   }, [p]);
+  const [notice, notify] = useState("");
+  async function checkout() {
+    const ids = data[0].filter((x) => x.is_checked).map((x) => x.id);
+    if (
+      busy ||
+      !ids.length ||
+      !confirm(
+        "Move all " +
+          ids.length +
+          " checked grocery items to the pantry and remove them from groceries? This includes items hidden by filters.",
+      )
+    )
+      return;
+    B(true);
+    R("");
+    notify("");
+    try {
+      const n = await stockChecked(ids);
+      notify(
+        n === 1
+          ? "Moved 1 item to the pantry."
+          : "Moved " + n + " items to the pantry.",
+      );
+      Q("");
+      F("All");
+    } catch (e) {
+      R(e.message);
+    } finally {
+      await refresh();
+      B(false);
+    }
+  }
+  async function adjust(x, delta) {
+    if (busy) return;
+    B(true);
+    R("");
+    try {
+      const row = await adjustStock(x.id, delta);
+      if (currentPage.current === 2) {
+        ++version.current;
+        D((prev) =>
+          prev.map((items, i) =>
+            i === 2 ? items.map((y) => (y.id === row.id ? row : y)) : items,
+          ),
+        );
+      }
+    } catch (e) {
+      R(e.message);
+      await refresh();
+    } finally {
+      B(false);
+    }
+  }
   function go(i) {
+    notify("");
     P(i);
     F("All");
     Q("");
@@ -348,7 +409,22 @@ function Home({ user }) {
                     </button>
                   ))}
                 </div>
-                {bulk.bar}
+                {bulk.active ? (
+                  bulk.bar
+                ) : (
+                  <div className="checkout">
+                    <button
+                      className="green"
+                      onClick={checkout}
+                      disabled={busy || !done}
+                    >
+                      <Refrigerator />
+                      Move checked to pantry ({done})
+                    </button>
+                    {bulk.bar}
+                  </div>
+                )}
+                {notice && <p role="status">{notice}</p>}
                 {categories.map((cat, i) => {
                   const rows = groceryMatches
                     .filter(
@@ -516,35 +592,26 @@ function Home({ user }) {
                 value={query}
                 onChange={(e) => Q(e.target.value)}
               />
-              <div className="grid">
-                {matched.map((x) => (
-                  <article key={x.id}>
-                    <button className="card" onClick={() => E(x)}>
-                      <h2>{x.title || x.name || "Untitled"}</h2>
-                      <p>
-                        {x.location} ·{" "}
-                        {x.in_stock
-                          ? x.quantity + " " + x.unit
-                          : "Out of stock"}
-                      </p>
-                    </button>
-                    <button
-                      disabled={busy}
-                      onClick={() => save(item(x.name, 1, x.unit), null, 0)}
-                    >
-                      <Plus />
-                      Add to groceries
-                    </button>
-                  </article>
-                ))}
-              </div>
-              {!matched.length && (
-                <p>
-                  {query
-                    ? "No matches."
-                    : "Add your first " + types[p] + " above."}
-                </p>
-              )}
+              <Pantry
+                rows={matched}
+                busy={busy}
+                edit={E}
+                adjust={adjust}
+                shop={(x) =>
+                  save(
+                    item(
+                      x.name,
+                      1,
+                      x.unit,
+                      categories.includes(x.category)
+                        ? categories.indexOf(x.category)
+                        : categories.length - 1,
+                    ),
+                    null,
+                    0,
+                  )
+                }
+              />
             </>
           )}
         </main>
@@ -596,6 +663,7 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
           name: f.title.trim(),
           ...quantities,
           location: f.location,
+          category: f.stockCategory,
           in_stock: +f.quantity > 0,
           updated_at,
         },
@@ -662,6 +730,19 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
                 ))}
               </select>
             </label>
+            {p === 2 && (
+              <label>
+                Category
+                <select
+                  name="stockCategory"
+                  defaultValue={x.category || "Other"}
+                >
+                  {categories.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+            )}
           </>
         ) : (
           <>

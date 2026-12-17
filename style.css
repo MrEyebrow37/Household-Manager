@@ -652,3 +652,68 @@ input.grocerySearch {
 .cook strong {
   color: #28634b;
 }
+.stockFilters {
+  margin: 8px 0 18px;
+}
+.stockFilters select {
+  min-width: 0;
+}
+.stockRow {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid #efeee9;
+  padding: 4px 8px;
+  gap: 2px;
+}
+.stockRow button {
+  min-height: 44px;
+  min-width: 44px;
+  color: #28634b;
+}
+.stockRow button:disabled {
+  opacity: 0.4;
+}
+.stockRow button.stockName {
+  display: block;
+  flex: 1;
+  text-align: left;
+  color: inherit;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stockName small {
+  margin-top: 3px;
+  text-transform: capitalize;
+  font-weight: 400;
+}
+.stockRow output {
+  min-width: 32px;
+  max-width: 24%;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.stockRow button:nth-child(2),
+.stockRow button:nth-child(4) {
+  background: #edf4ec;
+  border-radius: 14px;
+}
+.stockRow svg {
+  width: 19px;
+}
+.checkout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.checkout .bulk {
+  margin-left: auto;
+}
+.checkout .green {
+  min-height: 44px;
+  font-size: 14px;
+}
