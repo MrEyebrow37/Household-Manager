@@ -183,7 +183,7 @@ i {
   gap: 0;
 }
 .row button {
-  height: 56px;
+  min-height: 56px;
 }
 span {
   display: grid;
@@ -541,4 +541,34 @@ dialog {
   width: 1px;
   height: 1px;
   overflow: hidden;
+}
+input.grocerySearch {
+  margin: 0 0 14px;
+}
+.layout > div:first-child {
+  min-width: 0;
+}
+.layout h3 i {
+  flex: none;
+}
+.layout h3 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .filters button {
+    padding: 10px 8px;
+    gap: 4px;
+  }
+  .filters {
+    flex-wrap: wrap;
+  }
+  .layout h3 {
+    font-size: 16px;
+    padding: 14px;
+  }
+  .layout .detail em {
+    max-width: 27%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }

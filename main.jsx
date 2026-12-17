@@ -11,6 +11,15 @@ import {
   Plus,
   Check,
   Leaf,
+  Soup,
+  CakeSlice,
+  Snowflake,
+  CupSoda,
+  BottleWine,
+  ScrollText,
+  SprayCan,
+  Pill,
+  SoapDispenserDroplet,
   Milk,
   Croissant,
   Fish,
@@ -197,6 +206,10 @@ function Home({ user }) {
     R("");
     try {
       await write(page, id, x);
+      if (page === 0 && !id) {
+        Q("");
+        F("To buy");
+      }
       E(null);
       if (page !== p) go(page);
       else await refresh();
@@ -212,6 +225,11 @@ function Home({ user }) {
     JSON.stringify([x.title, x.name, x.content, x.tags, x.recipe_ingredients])
       .toLowerCase()
       .includes(query.toLowerCase()),
+  );
+  const groceryMatches = list.filter(
+    (x) =>
+      x.item_name?.toLowerCase().includes(query.trim().toLowerCase()) &&
+      (filter === "All" || x.is_checked === (filter === "Checked")),
   );
   const error = err && <p role="alert">{err}</p>;
   return (
@@ -273,6 +291,14 @@ function Home({ user }) {
           {p === 0 ? (
             <div className="layout">
               <div>
+                <input
+                  type="search"
+                  className="grocerySearch"
+                  aria-label="Search groceries"
+                  placeholder="Search groceries"
+                  value={query}
+                  onChange={(e) => Q(e.target.value)}
+                />
                 <div className="filters">
                   {["All", "To buy", "Checked"].map((s, i) => (
                     <button
@@ -288,26 +314,39 @@ function Home({ user }) {
                   ))}
                 </div>
                 {categories.map((cat, i) => {
-                  const rows = list.filter(
-                    (x) =>
-                      (categories.includes(x.category)
-                        ? x.category
-                        : "Other") === cat &&
-                      (filter === "All" ||
-                        x.is_checked === (filter === "Checked")),
-                  );
+                  const rows = groceryMatches
+                    .filter(
+                      (x) =>
+                        (categories.includes(x.category)
+                          ? x.category
+                          : "Other") === cat,
+                    )
+                    .sort(
+                      (a, b) =>
+                        Number(a.is_checked) - Number(b.is_checked) ||
+                        a.item_name.localeCompare(b.item_name),
+                    );
                   const Icon = [
                     Leaf,
                     Milk,
                     Croissant,
                     Fish,
                     Package,
+                    Soup,
+                    CakeSlice,
+                    Snowflake,
+                    CupSoda,
+                    BottleWine,
+                    ScrollText,
+                    SprayCan,
+                    Pill,
+                    SoapDispenserDroplet,
                     ShoppingBag,
                   ][i];
                   return rows.length ? (
                     <article key={cat}>
                       <h3>
-                        <i className={"color" + i}>
+                        <i className={"color" + (i % 4)}>
                           <Icon />
                         </i>
                         {cat}
@@ -341,16 +380,20 @@ function Home({ user }) {
                     </article>
                   ) : null;
                 })}
-                {(!list.length ||
-                  (filter === "To buy" && done === list.length) ||
-                  (filter === "Checked" && !done)) && (
-                  <p>
-                    {!list.length
-                      ? "Add your first grocery above."
-                      : filter === "Checked"
-                        ? "Nothing checked yet."
-                        : "Everything’s in the basket!"}
-                  </p>
+                {query.trim() && !groceryMatches.length ? (
+                  <p>No matches in this view.</p>
+                ) : (
+                  (!list.length ||
+                    (filter === "To buy" && done === list.length) ||
+                    (filter === "Checked" && !done)) && (
+                    <p>
+                      {!list.length
+                        ? "Add your first grocery above."
+                        : filter === "Checked"
+                          ? "Nothing checked yet."
+                          : "Everything’s in the basket!"}
+                    </p>
+                  )
                 )}
               </div>
               <aside>
@@ -382,8 +425,17 @@ function Home({ user }) {
                       key={s}
                       disabled={busy}
                       onClick={() => {
-                        F("All");
-                        save(item(s, 1, "", [1, 1, 2, 0, 0, 1, 4, 4][i]));
+                        F("To buy");
+                        Q("");
+                        const matches = list.filter(
+                          (x) =>
+                            x.item_name.trim().toLowerCase() ===
+                            s.toLowerCase(),
+                        );
+                        if (!matches.length)
+                          save(item(s, 1, "", [1, 1, 2, 0, 0, 1, 2, 8][i]));
+                        else if (matches.every((x) => x.is_checked))
+                          save({ is_checked: false }, matches[0].id);
                       }}
                     >
                       <Plus />

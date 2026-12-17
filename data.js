@@ -18,9 +18,18 @@ export const tables = [
 export const categories = [
   "Produce",
   "Dairy & eggs",
-  "Bakery",
-  "Meat & fish",
-  "Pantry",
+  "Grains, bread & pasta",
+  "Meat & seafood",
+  "Snacks & pantry staples",
+  "Canned & jarred food",
+  "Dessert",
+  "Frozen",
+  "Drinks",
+  "Spices, condiments & sauces",
+  "Paper, plastic & household",
+  "Cleaning & laundry",
+  "Medicine & supplements",
+  "Hygiene",
   "Other",
 ];
 export const locations = ["pantry", "fridge", "freezer", "other"];
@@ -28,7 +37,7 @@ export function item(
   item_name,
   quantity = 1,
   unit = "",
-  c = 5,
+  c = categories.length - 1,
   is_checked = false,
 ) {
   return { item_name, quantity, unit, category: categories[c], is_checked };
