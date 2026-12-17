@@ -4,7 +4,9 @@ const key =
     ? null
     : import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const db = key
-  ? createClient(import.meta.env.VITE_SUPABASE_URL, key)
+  ? createClient(import.meta.env.VITE_SUPABASE_URL, key, {
+      auth: { flowType: "pkce" },
+    })
   : null;
 export const tables = ["grocery_items", "recipes", "pantry_items", "notes"];
 export const categories = [

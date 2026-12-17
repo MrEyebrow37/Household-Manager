@@ -67,9 +67,11 @@ function App() {
                 },
               }),
             );
-            M("Check your email for a sign-in link.");
+            M("Open the link in the same browser where you requested it.");
           } catch (err) {
-            M(err.message);
+            M(
+              "Could not send a link. Check your email address or try again later.",
+            );
           }
         }}
       >
