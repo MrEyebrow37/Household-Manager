@@ -710,8 +710,8 @@ input.grocerySearch {
   text-decoration: underline dotted #93ad9e;
   text-underline-offset: 4px;
 }
-.stockRow button:nth-child(2),
-.stockRow button:nth-child(4) {
+.stockRow button:nth-child(3),
+.stockRow button:nth-child(5) {
   background: #edf4ec;
   border-radius: 9px;
 }
@@ -742,4 +742,24 @@ input.grocerySearch {
 .checkout .green {
   min-height: 44px;
   font-size: 14px;
+}
+.stockRow button.stockStar {
+  color: #79857c;
+  min-width: 32px;
+}
+.stockRow button.stockStar[aria-pressed="true"] {
+  color: #b57209;
+}
+.quick button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.quick button.manageStars {
+  display: flex;
+  border: none;
+  color: #28634b;
+  margin-top: 10px;
+  padding: 8px 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

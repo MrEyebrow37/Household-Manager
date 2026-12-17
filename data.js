@@ -306,3 +306,17 @@ export async function stockChecked(ids) {
   localStorage.setItem(cache, JSON.stringify(all));
   return moving.length;
 }
+
+export async function favoriteItems() {
+  if (!db)
+    return (await load())[2]
+      .filter((x) => x.favorite)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  return check(
+    db
+      .from("pantry_items")
+      .select("id,name,unit,category")
+      .eq("favorite", true)
+      .order("name"),
+  );
+}

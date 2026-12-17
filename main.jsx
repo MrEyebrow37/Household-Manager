@@ -1,3 +1,4 @@
+import { favoriteItems } from "./data";
 import { Pantry } from "./Pantry";
 import { adjustStock, stockChecked } from "./data";
 import { Recipes, sections } from "./Recipes";
@@ -169,6 +170,26 @@ function Home({ user }) {
     [filter, F] = useState("All"),
     [query, Q] = useState("");
   const [folder, setFolder] = useState("");
+  const [stars, setStars] = useState([]);
+  useEffect(() => {
+    if (p !== 0) return;
+    let request = 0;
+    async function sync() {
+      const id = ++request;
+      try {
+        const rows = await favoriteItems();
+        if (id === request) setStars(rows);
+      } catch (e) {
+        if (id === request) R(e.message);
+      }
+    }
+    sync();
+    window.addEventListener("focus", sync);
+    return () => {
+      request++;
+      window.removeEventListener("focus", sync);
+    };
+  }, [p]);
   const version = useRef(0);
   const currentPage = useRef(p);
   currentPage.current = p;
@@ -551,37 +572,36 @@ function Home({ user }) {
                     <Zap />
                     Quick add
                   </h2>
-                  {[
-                    "Milk",
-                    "Eggs",
-                    "Bread",
-                    "Bananas",
-                    "Apples",
-                    "Butter",
-                    "Rice",
-                    "Coffee",
-                  ].map((s, i) => (
+                  {stars.map(({ id, name, unit, category }) => (
                     <button
-                      key={s}
+                      key={id}
                       disabled={busy}
                       onClick={() => {
                         F("To buy");
                         Q("");
+                        const normalize = (s) => (s || "").trim().toLowerCase();
                         const matches = list.filter(
                           (x) =>
-                            x.item_name.trim().toLowerCase() ===
-                            s.toLowerCase(),
+                            normalize(x.item_name) === normalize(name) &&
+                            normalize(x.unit) === normalize(unit),
                         );
                         if (!matches.length)
-                          save(item(s, 1, "", [1, 1, 2, 0, 0, 1, 2, 8][i]));
+                          save({
+                            ...item(name, 1, unit || ""),
+                            category: category || "Other",
+                          });
                         else if (matches.every((x) => x.is_checked))
                           save({ is_checked: false }, matches[0].id);
                       }}
                     >
                       <Plus />
-                      {s}
+                      {name}
+                      {unit ? " · " + unit : ""}
                     </button>
                   ))}
+                  <button className="manageStars" onClick={() => go(2)}>
+                    {stars.length ? "Manage favorites" : "Star items in Pantry"}
+                  </button>
                 </article>
               </aside>
             </div>
@@ -597,6 +617,7 @@ function Home({ user }) {
                 busy={busy}
                 edit={E}
                 adjust={adjust}
+                toggleStar={(x) => save({ favorite: !x.favorite }, x.id)}
                 shop={(x) =>
                   save(
                     item(

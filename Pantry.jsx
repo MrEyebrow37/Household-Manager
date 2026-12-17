@@ -1,16 +1,19 @@
 import React, { useState } from "react";
-import { Minus, Plus, ShoppingBasket } from "lucide-react";
+import { Minus, Plus, ShoppingBasket, Star } from "lucide-react";
 import { categories, locations } from "./data";
 
-export function Pantry({ rows, busy, edit, adjust, shop }) {
+export function Pantry({ rows, busy, edit, adjust, shop, toggleStar }) {
   const [target, pick] = useState(null);
   const [location, setLocation] = useState("");
   const [stock, setStock] = useState("");
-  const groups = new Map(categories.map((c) => [c, []]));
+  const groups = new Map(["Favorites", ...categories].map((c) => [c, []]));
   for (const row of rows) {
     if (location && row.location !== location) continue;
     if (stock && row.quantity > 0 !== (stock === "in")) continue;
-    (groups.get(row.category) || groups.get("Other")).push(row);
+    (
+      groups.get(row.favorite ? "Favorites" : row.category) ||
+      groups.get("Other")
+    ).push(row);
   }
   return (
     <>
@@ -50,6 +53,20 @@ export function Pantry({ rows, busy, edit, adjust, shop }) {
               </h3>
               {items.map((x) => (
                 <div className="stockRow" key={x.id}>
+                  <button
+                    className="stockStar"
+                    aria-label={
+                      "Favorite " + x.name + (x.unit ? " " + x.unit : "")
+                    }
+                    title={
+                      x.favorite ? "Remove from favorites" : "Add to favorites"
+                    }
+                    aria-pressed={!!x.favorite}
+                    disabled={busy}
+                    onClick={() => toggleStar(x)}
+                  >
+                    <Star fill={x.favorite ? "currentColor" : "none"} />
+                  </button>
                   <button
                     className="stockName"
                     disabled={busy}
