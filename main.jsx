@@ -40,6 +40,21 @@ const brand = (
   </strong>
 );
 function App() {
+  const [sending, setSending] = useState(false);
+  const [remaining, setRemaining] = useState(0);
+  useEffect(() => {
+    function tick() {
+      const until = Number(localStorage.getItem("hearth-email-retry") || 0);
+      setRemaining(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
+    }
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+  function cooldown() {
+    localStorage.setItem("hearth-email-retry", String(Date.now() + 60000));
+    setRemaining(60);
+  }
   const [user, U] = useState(db ? null : { id: "demo" }),
     [msg, M] = useState("");
   useEffect(() => {
@@ -76,28 +91,62 @@ function App() {
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (sending || remaining) return;
+          setSending(true);
           M("Sending…");
           try {
             await check(
               db.auth.signInWithOtp({
-                email: e.target.email.value,
+                email: e.currentTarget.elements.email.value
+                  .trim()
+                  .toLowerCase(),
                 options: {
                   emailRedirectTo: location.origin + location.pathname,
                 },
               }),
             );
-            M("Open the link in the same browser where you requested it.");
-          } catch (err) {
+            cooldown();
             M(
-              "Could not send a link. Check your email address or try again later.",
+              "Check your inbox and spam folder. Open the newest link in this browser.",
             );
+          } catch (err) {
+            if (
+              err.status === 429 ||
+              err.code === "over_email_send_rate_limit"
+            ) {
+              cooldown();
+              M(
+                err.code === "over_request_rate_limit"
+                  ? "Too many requests. Wait a few minutes before trying again."
+                  : "The sign-in email limit has been reached. Wait up to an hour before requesting another link, or use a passkey you already set up.",
+              );
+            } else if (err.code === "email_address_not_authorized") {
+              M(
+                "The email provider blocked delivery. Ask the household administrator to check email delivery settings.",
+              );
+            } else if (!navigator.onLine || err.status === 0) {
+              M(
+                "Couldn’t reach the sign-in service. Check your connection and retry.",
+              );
+            } else
+              M(
+                "Could not send a link. Check the address or contact your household administrator.",
+              );
+          } finally {
+            setSending(false);
           }
         }}
       >
         <input name="email" required type="email" placeholder="Email address" />
-        <button className="green">Email me a sign-in link</button>
+        <button disabled={sending || remaining > 0} className="green">
+          {sending
+            ? "Sending…"
+            : remaining
+              ? "Please wait " + remaining + "s"
+              : "Email me a sign-in link"}
+        </button>
       </form>
-      {msg}
+      <div role="status">{msg}</div>
     </main>
   );
 }
