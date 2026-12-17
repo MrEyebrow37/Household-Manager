@@ -3,6 +3,7 @@ import { Minus, Plus, ShoppingBasket } from "lucide-react";
 import { categories, locations } from "./data";
 
 export function Pantry({ rows, busy, edit, adjust, shop }) {
+  const [target, pick] = useState(null);
   const [location, setLocation] = useState("");
   const [stock, setStock] = useState("");
   const groups = new Map(categories.map((c) => [c, []]));
@@ -42,7 +43,7 @@ export function Pantry({ rows, busy, edit, adjust, shop }) {
       {[...groups].map(
         ([category, items]) =>
           items.length > 0 && (
-            <article key={category}>
+            <article className="stockGroup" key={category}>
               <h3>
                 {category}
                 <small>{items.length}</small>
@@ -67,9 +68,15 @@ export function Pantry({ rows, busy, edit, adjust, shop }) {
                   >
                     <Minus />
                   </button>
-                  <output aria-label={x.name + " quantity"}>
+                  <button
+                    className="stockCount"
+                    title="Adjust quantity"
+                    disabled={busy}
+                    onClick={() => pick(x)}
+                    aria-label={x.name + " quantity"}
+                  >
                     {x.quantity ?? 0}
-                  </output>
+                  </button>
                   <button
                     disabled={busy}
                     aria-label={"Increase " + x.name}
@@ -89,6 +96,66 @@ export function Pantry({ rows, busy, edit, adjust, shop }) {
               ))}
             </article>
           ),
+      )}
+      {target && (
+        <dialog
+          aria-label="Adjust quantity"
+          ref={(el) => {
+            if (el && !el.open) el.showModal();
+          }}
+          onCancel={() => pick(null)}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const value = e.currentTarget.elements.amount.valueAsNumber;
+              const mode = e.nativeEvent.submitter?.value || "set";
+              const total =
+                mode === "set"
+                  ? value
+                  : Math.max(
+                      0,
+                      Number(
+                        (
+                          (target.quantity ?? 0) +
+                          (mode === "add" ? value : -value)
+                        ).toPrecision(14),
+                      ),
+                    );
+              if (!Number.isFinite(total)) return;
+              pick(null);
+              if (total !== target.quantity) adjust(target, null, total);
+            }}
+          >
+            <h2>{target.name}</h2>
+            <p>
+              On hand · {target.quantity ?? 0} {target.unit}
+            </p>
+            <label>
+              Amount
+              <input
+                name="amount"
+                autoFocus
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="any"
+                required
+                placeholder="Enter quantity"
+              />
+            </label>
+            <section className="stockActions">
+              <button className="green" value="set">
+                Set total
+              </button>
+              <button value="add">+ Add</button>
+              <button value="subtract">− Subtract</button>
+            </section>
+            <button type="button" onClick={() => pick(null)}>
+              Cancel
+            </button>
+          </form>
+        </dialog>
       )}
     </>
   );

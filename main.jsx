@@ -243,12 +243,12 @@ function Home({ user }) {
       B(false);
     }
   }
-  async function adjust(x, delta) {
+  async function adjust(x, delta, total) {
     if (busy) return;
     B(true);
     R("");
     try {
-      const row = await adjustStock(x.id, delta);
+      const row = await adjustStock(x.id, delta, total, x.quantity);
       if (currentPage.current === 2) {
         ++version.current;
         D((prev) =>

@@ -238,11 +238,34 @@ export async function deleteGroceries(rows) {
   }
 }
 
-export async function adjustStock(target, delta) {
+export async function adjustStock(target, delta, total, previous) {
+  if (db && total !== undefined) {
+    const request = db
+      .from("pantry_items")
+      .update({
+        quantity: total,
+        in_stock: total > 0,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", target);
+    const updated = await check(
+      (previous == null
+        ? request.is("quantity", null)
+        : request.eq("quantity", previous)
+      )
+        .select()
+        .maybeSingle(),
+    );
+    if (!updated)
+      throw Error(
+        "This item changed. Check the current quantity and try again.",
+      );
+    return updated;
+  }
   if (db) return check(db.rpc("adjust_stock", { target, delta }).single());
   const all = await load();
   const row = all[2].find((x) => x.id === target);
-  row.quantity = Math.max(0, row.quantity + delta);
+  row.quantity = total ?? Math.max(0, row.quantity + delta);
   row.in_stock = row.quantity > 0;
   localStorage.setItem(cache, JSON.stringify(all));
   return row;
