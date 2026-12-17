@@ -130,7 +130,6 @@ function NoteEditor({ note, user, folders, shared, path, close }) {
   const owner = note.user_id === user.id;
   const [draft, set] = useState({
     ...note,
-    tagText: note.tags?.join(", ") || "",
   });
   const [people, peopleSet] = useState([]),
     [status, statusSet] = useState(""),
@@ -181,8 +180,7 @@ function NoteEditor({ note, user, folders, shared, path, close }) {
           if (
             !payload.title?.trim() &&
             !payload.content?.trim() &&
-            !payload.checklist?.length &&
-            !payload.tags?.length
+            !payload.checklist?.length
           ) {
             pending.current = patch;
             statusSet("Empty draft");
@@ -211,15 +209,7 @@ function NoteEditor({ note, user, folders, shared, path, close }) {
   function change(patch) {
     if (leaving.current) return;
     set((d) => ({ ...d, ...patch }));
-    const data = { ...patch };
-    if ("tagText" in data) {
-      data.tags = data.tagText
-        .split(",")
-        .map((x) => x.trim())
-        .filter(Boolean);
-      delete data.tagText;
-    }
-    Object.assign(pending.current, data);
+    Object.assign(pending.current, patch);
     statusSet("Unsaved changes");
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, 650);
@@ -270,14 +260,6 @@ function NoteEditor({ note, user, folders, shared, path, close }) {
         items={draft.checklist}
         change={(checklist) => change({ checklist })}
       />
-      <label>
-        Tags
-        <input
-          value={draft.tagText}
-          placeholder="Separate with commas"
-          onChange={(e) => change({ tagText: e.target.value })}
-        />
-      </label>
       {owner ? (
         <>
           <label>
@@ -412,7 +394,6 @@ export default function Notes({ notes, folders, user, refresh, error }) {
         [
           n.title,
           n.content,
-          ...(n.tags || []),
           ...(n.checklist || []).map((t) => t.text),
         ]
           .join(" ")

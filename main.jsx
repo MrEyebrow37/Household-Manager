@@ -25,7 +25,6 @@ import {
   Fish,
   Package,
   ShoppingBag,
-  Ellipsis,
   LogOut,
   X,
   Trash2,
@@ -222,7 +221,7 @@ function Home({ user }) {
   const list = data[p],
     done = list.filter((x) => x.is_checked).length;
   const matched = list.filter((x) =>
-    JSON.stringify([x.title, x.name, x.content, x.tags, x.recipe_ingredients])
+    JSON.stringify([x.title, x.name, x.content, x.recipe_ingredients])
       .toLowerCase()
       .includes(query.toLowerCase()),
   );
@@ -373,7 +372,18 @@ function Home({ user }) {
                             <em>
                               {x.quantity} {x.unit}
                             </em>
-                            <Ellipsis />
+                          </button>
+                          <button
+                            className="discard"
+                            aria-label={"Delete " + x.item_name}
+                            title="Delete item"
+                            disabled={busy}
+                            onClick={() => {
+                              if (confirm("Permanently delete “" + x.item_name + "” from the grocery list?"))
+                                save(null, x.id);
+                            }}
+                          >
+                            <Trash2 />
                           </button>
                         </div>
                       ))}
