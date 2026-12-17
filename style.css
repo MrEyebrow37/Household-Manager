@@ -574,3 +574,43 @@ input.grocerySearch {
     overflow-wrap: anywhere;
   }
 }
+.bulk {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 6px 0;
+  color: #28634b;
+}
+.bulk button {
+  min-height: 44px;
+  padding: 6px 9px;
+  font-size: 14px;
+}
+.bulkDelete {
+  background: #fff0ec;
+  color: #982f20;
+}
+.pick {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.pick input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: #28634b;
+  cursor: pointer;
+}
+.bulk.selecting {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #faf9f5;
+  border-bottom: 1px solid #e6e4db;
+}

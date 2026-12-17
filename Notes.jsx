@@ -1,3 +1,4 @@
+import { useBulk } from "./Bulk";
 import React, { useState, useEffect, useRef } from "react";
 import {
   Folder,
@@ -349,7 +350,7 @@ function NoteEditor({ note, user, folders, shared, path, close }) {
 }
 
 export default function Notes({ notes, folders, user, refresh, error }) {
-  const [selected, choose] = useState("all"),
+  const [selected, choose] = useState("home"),
     [query, Q] = useState(""),
     [edit, E] = useState(null),
     [folder, F] = useState(null),
@@ -387,15 +388,22 @@ export default function Notes({ notes, folders, user, refresh, error }) {
       lineage(n.folder_id).some((f) => f.id === id)
     );
   }
+  const children = sorted.filter(
+    (f) =>
+      (active
+        ? f.parent_id === selected
+        : selected === "home" && !byId.has(f.parent_id)) &&
+      f.name.toLowerCase().includes(query.toLowerCase()),
+  );
   const rows = visible
     .filter(
       (n) =>
-        belongs(n, selected) &&
-        [
-          n.title,
-          n.content,
-          ...(n.checklist || []).map((t) => t.text),
-        ]
+        (selected === "home"
+          ? belongs(n, query ? "all" : "free")
+          : active && !query
+            ? !n.deleted_at && n.folder_id === selected
+            : belongs(n, selected)) &&
+        [n.title, n.content, ...(n.checklist || []).map((t) => t.text)]
           .join(" ")
           .toLowerCase()
           .includes(query.toLowerCase()),
@@ -405,6 +413,23 @@ export default function Notes({ notes, folders, user, refresh, error }) {
         Number(!!b.pinned) - Number(!!a.pinned) ||
         (b.updated_at || "").localeCompare(a.updated_at || ""),
     );
+  const bulk = useBulk(
+    rows.filter((n) => !trash && n.user_id === user.id),
+    JSON.stringify([selected, query]),
+    busy,
+    (items) =>
+      run(async () => {
+        const deleted_at = new Date().toISOString();
+        try {
+          for (const n of items)
+            await persistNote(n.id, { deleted_at }, n.updated_at);
+        } catch (e) {
+          await refresh();
+          throw e;
+        }
+      }),
+    true,
+  );
   function select(id) {
     choose(id);
     Q("");
@@ -467,11 +492,14 @@ export default function Notes({ notes, folders, user, refresh, error }) {
             <FolderPlus />
             New folder
           </button>
+          <button
+            aria-pressed={selected === "home"}
+            onClick={() => select("home")}
+          >
+            <Folder />
+            Home
+          </button>
           {entry("all", "All notes", <NotebookPen />)}
-          {entry("free", "Unfiled", <Folder />)}
-          {sorted.map((f) =>
-            entry(f.id, path(f.id), shared(f.id) ? <Users /> : <Folder />),
-          )}
           {entry("trash", "Trash", <Trash2 />)}
         </aside>
         <div className="noteBody">
@@ -485,6 +513,13 @@ export default function Notes({ notes, folders, user, refresh, error }) {
           </section>
           {active && (
             <section>
+              <button
+                onClick={() =>
+                  select(byId.has(active.parent_id) ? active.parent_id : "home")
+                }
+              >
+                ← Back
+              </button>
               <b>
                 {path(selected)}
                 {shared(selected) ? " · Shared" : ""}
@@ -504,13 +539,31 @@ export default function Notes({ notes, folders, user, refresh, error }) {
             </p>
           )}
           {(error || msg) && <p role="alert">{msg || error}</p>}
-          {rows.length > 0 && (
+          {bulk.bar}
+          {(rows.length > 0 || children.length > 0) && (
             <ul className="titleRows">
+              {children.map((f) => (
+                <li key={f.id}>
+                  <button className="folderRow" onClick={() => select(f.id)}>
+                    <Folder />
+                    {f.name}
+                    {shared(f.id) && <Users />}
+                    <small>
+                      {visible.filter((n) => belongs(n, f.id)).length}
+                    </small>
+                    ›
+                  </button>
+                </li>
+              ))}
               {rows.map((n) => {
                 const title = n.title?.trim() || "Untitled";
                 const pin = n.pinned ? "Unpin" : "Pin";
                 return (
                   <li key={n.id} aria-label={title}>
+                    {bulk.active &&
+                      !trash &&
+                      n.user_id === user.id &&
+                      bulk.box(n.id, title)}
                     {trash ? (
                       <>
                         <div className="titleText">
@@ -536,11 +589,15 @@ export default function Notes({ notes, folders, user, refresh, error }) {
                           className="titleText"
                           title={title}
                           disabled={busy}
-                          onClick={() => E(n)}
+                          onClick={() =>
+                            bulk.active && n.user_id === user.id
+                              ? bulk.toggle(n.id)
+                              : E(n)
+                          }
                         >
                           {title}
                         </button>
-                        {n.user_id === user.id && (
+                        {!bulk.active && n.user_id === user.id && (
                           <>
                             <button
                               title={pin}
@@ -580,7 +637,7 @@ export default function Notes({ notes, folders, user, refresh, error }) {
               })}
             </ul>
           )}
-          {!rows.length && (
+          {!rows.length && !children.length && (
             <p>
               {query
                 ? "No matches."
@@ -598,7 +655,11 @@ export default function Notes({ notes, folders, user, refresh, error }) {
           note={edit}
           close={(n) => {
             E(null);
-            if (!belongs(n, selected)) select("all");
+            if (
+              selected !== "all" &&
+              (active?.id || null) !== (n.folder_id || null)
+            )
+              select(byId.has(n.folder_id) ? n.folder_id : "home");
             Q("");
             refresh();
           }}
@@ -697,7 +758,7 @@ export default function Notes({ notes, folders, user, refresh, error }) {
                       run(async () => {
                         await persistFolder(folder.id, null);
                         F(null);
-                        select("all");
+                        select("home");
                       });
                   }}
                 >

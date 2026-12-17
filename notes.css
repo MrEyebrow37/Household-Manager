@@ -136,3 +136,24 @@
     padding: 0;
   }
 }
+.titleRows .folderRow {
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  font-size: 16px;
+  color: #28634b;
+  justify-content: flex-start;
+}
+.folderRow small {
+  margin-left: auto;
+}
+.folderRow svg {
+  flex-shrink: 0;
+}
+.noteLayout aside {
+  flex-wrap: wrap;
+}
+.noteBody > section {
+  flex-wrap: wrap;
+}

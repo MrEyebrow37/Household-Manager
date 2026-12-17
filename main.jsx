@@ -1,3 +1,5 @@
+import { useBulk } from "./Bulk";
+import { deleteGroceries } from "./data";
 import Notes from "./Notes";
 import { PasskeyLogin, Security, Session } from "./Passkeys";
 import React, { useEffect, useState, useRef } from "react";
@@ -230,6 +232,23 @@ function Home({ user }) {
       x.item_name?.toLowerCase().includes(query.trim().toLowerCase()) &&
       (filter === "All" || x.is_checked === (filter === "Checked")),
   );
+  const bulk = useBulk(
+    groceryMatches,
+    JSON.stringify([p, filter, query]),
+    busy,
+    async (rows) => {
+      B(true);
+      R("");
+      try {
+        await deleteGroceries(rows);
+      } catch (e) {
+        R(e.message);
+      } finally {
+        await refresh();
+        B(false);
+      }
+    },
+  );
   const error = err && <p role="alert">{err}</p>;
   return (
     <>
@@ -312,6 +331,7 @@ function Home({ user }) {
                     </button>
                   ))}
                 </div>
+                {bulk.bar}
                 {categories.map((cat, i) => {
                   const rows = groceryMatches
                     .filter(
@@ -356,35 +376,52 @@ function Home({ user }) {
                           key={x.id}
                           className={"row " + (x.is_checked ? "checked" : "")}
                         >
+                          {bulk.active ? (
+                            bulk.box(x.id, x.item_name)
+                          ) : (
+                            <button
+                              role="checkbox"
+                              aria-label={x.item_name}
+                              aria-checked={x.is_checked}
+                              disabled={busy}
+                              onClick={() =>
+                                save({ is_checked: !x.is_checked }, x.id)
+                              }
+                            >
+                              <span>{x.is_checked && <Check />}</span>
+                            </button>
+                          )}
                           <button
-                            role="checkbox"
-                            aria-label={x.item_name}
-                            aria-checked={x.is_checked}
-                            disabled={busy}
+                            className="detail"
                             onClick={() =>
-                              save({ is_checked: !x.is_checked }, x.id)
+                              bulk.active ? bulk.toggle(x.id) : E(x)
                             }
                           >
-                            <span>{x.is_checked && <Check />}</span>
-                          </button>
-                          <button className="detail" onClick={() => E(x)}>
                             <b>{x.item_name}</b>
                             <em>
                               {x.quantity} {x.unit}
                             </em>
                           </button>
-                          <button
-                            className="discard"
-                            aria-label={"Delete " + x.item_name}
-                            title="Delete item"
-                            disabled={busy}
-                            onClick={() => {
-                              if (confirm("Permanently delete “" + x.item_name + "” from the grocery list?"))
-                                save(null, x.id);
-                            }}
-                          >
-                            <Trash2 />
-                          </button>
+                          {!bulk.active && (
+                            <button
+                              className="discard"
+                              aria-label={"Delete " + x.item_name}
+                              title="Delete item"
+                              disabled={busy}
+                              onClick={() => {
+                                if (
+                                  confirm(
+                                    "Permanently delete “" +
+                                      x.item_name +
+                                      "” from the grocery list?",
+                                  )
+                                )
+                                  save(null, x.id);
+                              }}
+                            >
+                              <Trash2 />
+                            </button>
+                          )}
                         </div>
                       ))}
                     </article>

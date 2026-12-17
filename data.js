@@ -208,3 +208,21 @@ export async function persistFolder(id, patch) {
   localStorage.setItem(cache, JSON.stringify(all));
   return row;
 }
+
+export async function deleteGroceries(rows) {
+  const ids = rows.map((x) => x.id);
+  if (!db) {
+    const all = await load();
+    all[0] = all[0].filter((x) => !ids.includes(x.id));
+    localStorage.setItem(cache, JSON.stringify(all));
+    return;
+  }
+  for (let i = 0; i < ids.length; i += 80) {
+    await check(
+      db
+        .from("grocery_items")
+        .delete()
+        .in("id", ids.slice(i, i + 80)),
+    );
+  }
+}
