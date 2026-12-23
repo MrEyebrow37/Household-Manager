@@ -65,6 +65,11 @@ export default function PageNav({ names, icons, current, go, userId }) {
           setOpen(false);
           if (!shortcut) trigger.current.focus();
           go(i);
+          if (
+            getComputedStyle(trigger.current.closest("nav")).position ===
+            "fixed"
+          )
+            window.scrollTo(0, 0);
         }}
       >
         <Icon />
