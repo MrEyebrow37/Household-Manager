@@ -74,7 +74,7 @@ export async function saveMeal(id, row) {
   if (row) next.push({ ...row, id: id || crypto.randomUUID() });
   localStorage.setItem(demoKey, JSON.stringify(next));
 }
-const round = (n) => Number(n.toPrecision(12));
+import { round, shortfall } from "./balance.mjs";
 function matches(g, r) {
   return (
     ((r.pantry_id && r.pantry_id === g.pantry_id) ||
@@ -164,7 +164,7 @@ export function calculate({ meals, recipes, items, groceries }) {
       }
       r.need = status ? 1 : round(r.need + amount * meal.batches);
       if (!p || r.manual) review = true;
-      else if (r.need > r.onHand) missing = true;
+      else if (shortfall(r.need, r.onHand)) missing = true;
     }
     states.set(
       meal.id,
@@ -182,8 +182,7 @@ export function calculate({ meals, recipes, items, groceries }) {
   return { rows: [...needs.values()], states, book };
 }
 export function suggestion(r, mode) {
-  const goal = round(Math.max(0, r.need - (mode === "all" ? 0 : r.onHand)));
-  return round(Math.max(0, goal - r.listed));
+  return shortfall(r.need, (mode === "all" ? 0 : r.onHand) + r.listed);
 }
 
 const historyKey = "hearth-demo-cooking";

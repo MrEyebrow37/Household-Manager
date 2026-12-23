@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { stockAmount } from "./ingredientMath";
 import { label } from "./measures";
 
-const fmt = (n) => Number(n.toPrecision(10));
+import { round as fmt, sameAmount } from "./balance.mjs";
 export function Cook({ meal, recipe, items, busy, commit, error }) {
   const [factor, setFactor] = useState(meal.batches);
   const [changes, set] = useState({});
@@ -40,6 +40,8 @@ export function Cook({ meal, recipe, items, busy, commit, error }) {
     });
   }
   const lines = [...totals.values()];
+  for (const line of lines)
+    if (sameAmount(line.amount, line.expected)) line.amount = line.expected;
   const short = lines.some((d) => d.amount > d.expected);
   return (
     <form

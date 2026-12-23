@@ -1,3 +1,4 @@
+import {Household} from "./Household";
 import { RecipeRow } from "./RecipeRow";
 import { updatePart } from "./data";
 import Planner from "./Planner";
@@ -97,7 +98,7 @@ function App() {
   if (user)
     return db ? (
       <Session user={user} key={user.activityId}>
-        <Home user={user} />
+        <Household><Home user={user} /></Household>
       </Session>
     ) : (
       <Home user={user} />

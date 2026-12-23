@@ -1,3 +1,4 @@
+import {Members} from "./Household";
 import React, { useState, useEffect, useRef } from "react";
 import { Fingerprint, ShieldCheck, X } from "lucide-react";
 import { db, check } from "./data";
@@ -85,6 +86,7 @@ export function Security({ user }) {
           </button>
         </section>
         <p>{user.email}</p>
+        <Members />
         <h3>Passkeys</h3>
         {!here ? (
           <a href={site}>Manage passkeys on Mulberry</a>
