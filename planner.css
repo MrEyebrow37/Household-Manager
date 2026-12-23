@@ -168,3 +168,45 @@
     margin-top: 8px;
   }
 }
+.mealActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.mealActions + .mealActions {
+  border-top: 1px solid #ecece4;
+}
+.mealActions button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.mealActions button.made {
+  width: auto;
+  flex: none;
+  color: #28573b;
+  background: #edf4e9;
+  font-size: 13px;
+  padding: 8px;
+  min-height: 34px;
+  border: 0;
+}
+.planDialog summary {
+  font-size: 13px;
+  color: #28573b;
+  cursor: pointer;
+  padding: 5px 0;
+}
+.planDialog h3 {
+  padding: 6px 0;
+}
+@media (max-width: 600px) {
+  .mealActions {
+    display: block;
+  }
+  .mealActions button.made {
+    font-size: 12px;
+    margin: 0 0 5px 4px;
+    padding: 6px 10px;
+  }
+}

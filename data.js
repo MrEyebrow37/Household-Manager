@@ -112,7 +112,7 @@ export async function load(page) {
               .from(t)
               .select(
                 i === 1
-                  ? "id,title,category,prep_minutes,instructions,recipe_ingredients(pantry_id,item_name,quantity,unit,position)"
+                  ? "id,title,category,prep_minutes,instructions,recipe_ingredients(id,pantry_id,item_name,quantity,unit,position)"
                   : "*",
               )
               .order(
@@ -381,4 +381,36 @@ export async function ingredientCatalog() {
       )
       .order("name"),
   );
+}
+
+export async function updatePart(recipe, index, patch) {
+  const a = recipe.recipe_ingredients[index];
+  if (db) {
+    const req = db
+      .from("recipe_ingredients")
+      .update(patch)
+      .eq("id", a.id)
+      .eq("recipe_id", recipe.id);
+    const sameUnit =
+      a.unit == null ? req.is("unit", null) : req.eq("unit", a.unit);
+    const result = await check(
+      (a.quantity == null
+        ? sameUnit.is("quantity", null)
+        : sameUnit.eq("quantity", a.quantity)
+      )
+        .select("id")
+        .maybeSingle(),
+    );
+    if (!result)
+      throw Error(
+        "This recipe changed. Check the latest amount and try again.",
+      );
+  } else {
+    const all = await load();
+    Object.assign(
+      all[1].find((r) => r.id === recipe.id).recipe_ingredients[index],
+      patch,
+    );
+    localStorage.setItem(cache, JSON.stringify(all));
+  }
 }

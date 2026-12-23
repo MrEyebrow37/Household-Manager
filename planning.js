@@ -24,7 +24,7 @@ export async function fetchWeek(start) {
       ? check(
           db
             .from("meal_plans")
-            .select("*")
+            .select("*,cooking_history(*)")
             .gte("meal_date", start)
             .lt("meal_date", end)
             .order("created_at"),
@@ -49,6 +49,11 @@ export async function fetchWeek(start) {
         )
       : load().then((a) => a[0]),
   ]);
+  const history = db ? [] : localHistory();
+  for (const m of meals)
+    m.cooked = (m.cooking_history || history).find(
+      (h) => h.meal_id === m.id && !h.undone_at,
+    );
   meals.sort(
     (a, b) =>
       a.meal_date.localeCompare(b.meal_date) ||
@@ -106,6 +111,10 @@ export function calculate({ meals, recipes, items, groceries }) {
   const needs = new Map(),
     states = new Map();
   for (const meal of meals) {
+    if (meal.cooked) {
+      states.set(meal.id, "Cooked");
+      continue;
+    }
     const recipe = book.get(meal.recipe_id);
     const parts = recipe?.recipe_ingredients || [];
     let review = false,
@@ -175,4 +184,70 @@ export function calculate({ meals, recipes, items, groceries }) {
 export function suggestion(r, mode) {
   const goal = round(Math.max(0, r.need - (mode === "all" ? 0 : r.onHand)));
   return round(Math.max(0, goal - r.listed));
+}
+
+const historyKey = "hearth-demo-cooking";
+function localHistory() {
+  return JSON.parse(localStorage.getItem(historyKey) || "[]");
+}
+export async function recentHistory() {
+  return db
+    ? check(
+        db
+          .from("cooking_history")
+          .select("*")
+          .order("cooked_at", { ascending: false })
+          .limit(50),
+      )
+    : localHistory().slice(0, 50);
+}
+export async function recordMeal(meal, batches, deductions, undo) {
+  if (db) {
+    const t = db.from("cooking_history");
+    return check(
+      (undo
+        ? t
+            .update({ undone_at: new Date().toISOString() })
+            .eq("id", undo.id)
+            .is("undone_at", null)
+        : t.insert({ meal_id: meal.id, batches, deductions })
+      )
+        .select()
+        .single(),
+    );
+  }
+  const log = localHistory();
+  const all = await load();
+  const now = new Date().toISOString();
+  if (undo) {
+    const old = log.find((h) => h.id === undo.id);
+    if (!old || old.undone_at) throw Error("Already undone");
+    old.undone_at = now;
+  } else {
+    if (log.some((h) => h.meal_id === meal.id && !h.undone_at))
+      throw Error("Already cooked");
+    log.unshift({
+      id: crypto.randomUUID(),
+      meal_id: meal.id,
+      title: meal.title,
+      slot: meal.slot,
+      planned_date: meal.meal_date,
+      cooked_at: now,
+      batches,
+      deductions,
+    });
+  }
+  for (const d of undo ? undo.deductions : deductions) {
+    const p = all[2].find((x) => x.id === d.id);
+    if (
+      !p ||
+      p.unit !== d.unit ||
+      (!undo && (p.quantity !== d.expected || p.quantity < d.amount))
+    )
+      throw Error("Check pantry stock");
+    p.quantity = round(p.quantity + (undo ? d.amount : -d.amount));
+    p.in_stock = p.quantity > 0;
+  }
+  localStorage.setItem("hearth-local-v1", JSON.stringify(all));
+  localStorage.setItem(historyKey, JSON.stringify(log));
 }

@@ -1,3 +1,5 @@
+import { Cook, History } from "./Cooking";
+import { recentHistory, recordMeal } from "./planning";
 import React, { useState, useEffect, useRef } from "react";
 import {
   ChevronLeft,
@@ -274,6 +276,8 @@ export default function Planner({ go }) {
   const [busy, B] = useState(false),
     [err, E] = useState(""),
     [notice, N] = useState("");
+  const [cooking, cook] = useState(null),
+    [history, log] = useState(null);
   const seq = useRef(0);
   const dates = Array.from({ length: 7 }, (_, i) => day(start, i));
   async function refresh() {
@@ -318,6 +322,8 @@ export default function Planner({ go }) {
     if (!busy) {
       edit(null);
       preview(null);
+      cook(null);
+      log(null);
       E("");
     }
   }
@@ -352,7 +358,41 @@ export default function Planner({ go }) {
           <ChevronRight />
         </button>
       </section>
-      {!meal && !review && error}
+      {!meal && !review && !history && !cooking && error}
+      {history && (
+        <Modal title="Meal history" close={close}>
+          <History
+            entries={history}
+            busy={busy}
+            error={error}
+            undo={(h) =>
+              run(async () => {
+                await recordMeal(null, null, null, h);
+                log(null);
+                N("Cooking undone. Pantry amounts restored.");
+                await refresh();
+              })
+            }
+          />
+        </Modal>
+      )}
+      {cooking && (
+        <Modal title="I made this" close={close}>
+          <Cook
+            {...cooking}
+            error={error}
+            busy={busy}
+            commit={(batches, lines) =>
+              run(async () => {
+                await recordMeal(cooking.meal, batches, lines);
+                cook(null);
+                N("Meal recorded. Pantry items updated: " + lines.length + ".");
+                await refresh();
+              })
+            }
+          />
+        </Modal>
+      )}
       {!data && !err && <p>Loading meals…</p>}
       {data && (
         <>
@@ -375,28 +415,54 @@ export default function Planner({ go }) {
                   </div>
                   <div className="dishes">
                     {entries.map((m) => (
-                      <button
-                        disabled={busy}
-                        key={m.id}
-                        onClick={() => edit(m)}
-                      >
-                        <small>
-                          {m.slot}
-                          {m.batches !== 1 ? " · " + m.batches + "×" : ""}
-                        </small>
-                        <b>{book.get(m.recipe_id)?.title || m.title}</b>
-                        {states.get(m.id) && (
-                          <small
-                            className={
-                              states.get(m.id) === "Ready"
-                                ? "ready"
-                                : "checkMeal"
+                      <div key={m.id} className="mealActions">
+                        <button
+                          disabled={busy}
+                          onClick={() => (m.cooked ? log([m.cooked]) : edit(m))}
+                        >
+                          <small>
+                            {m.slot}
+                            {m.batches !== 1 ? " · " + m.batches + "×" : ""}
+                          </small>
+                          <b>{book.get(m.recipe_id)?.title || m.title}</b>
+                          {states.get(m.id) && (
+                            <small
+                              className={
+                                m.cooked || states.get(m.id) === "Ready"
+                                  ? "ready"
+                                  : "checkMeal"
+                              }
+                            >
+                              {states.get(m.id)}
+                            </small>
+                          )}
+                        </button>
+                        {!m.cooked && (
+                          <button
+                            className="made"
+                            disabled={busy}
+                            onClick={() =>
+                              run(async () => {
+                                const updated = await refresh();
+                                const meal = updated.meals.find(
+                                  (y) => y.id === m.id,
+                                );
+                                if (!meal || meal.cooked)
+                                  throw Error("This meal has already changed.");
+                                cook({
+                                  meal,
+                                  items: updated.items,
+                                  recipe: updated.recipes.find(
+                                    (r) => r.id === meal.recipe_id,
+                                  ),
+                                });
+                              })
                             }
                           >
-                            {states.get(m.id)}
-                          </small>
+                            I made this
+                          </button>
                         )}
-                      </button>
+                      </div>
                     ))}
                     {!entries.length && (
                       <button
@@ -426,7 +492,9 @@ export default function Planner({ go }) {
           <section className="generate">
             <button
               className="green"
-              disabled={busy || !data.meals.some((m) => m.recipe_id)}
+              disabled={
+                busy || !data.meals.some((m) => m.recipe_id && !m.cooked)
+              }
               onClick={() =>
                 run(async () => {
                   const next = await refresh();
@@ -439,6 +507,12 @@ export default function Planner({ go }) {
             >
               <ShoppingBasket />
               Generate grocery list
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => run(async () => log(await recentHistory()))}
+            >
+              Meal history
             </button>
             <button onClick={() => go(0)}>View groceries</button>
           </section>

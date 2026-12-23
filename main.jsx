@@ -1,3 +1,5 @@
+import { RecipeRow } from "./RecipeRow";
+import { updatePart } from "./data";
 import Planner from "./Planner";
 import { CalendarDays } from "lucide-react";
 import { ingredientCatalog } from "./data";
@@ -326,6 +328,40 @@ function Home({ user }) {
     setFolder("");
     if (i === p) refresh();
   }
+  async function changePart(recipe, index, patch) {
+    if (busy) return false;
+    B(true);
+    R("");
+    try {
+      await updatePart(recipe, index, patch);
+      if (currentPage.current === 1) {
+        ++version.current;
+        D((prev) =>
+          prev.map((items, i) =>
+            i === 1
+              ? items.map((r) =>
+                  r.id !== recipe.id
+                    ? r
+                    : {
+                        ...r,
+                        recipe_ingredients: r.recipe_ingredients.map((a, j) =>
+                          j === index ? { ...a, ...patch } : a,
+                        ),
+                      },
+                )
+              : items,
+          ),
+        );
+      }
+      return true;
+    } catch (e) {
+      R(e.message);
+      await refresh();
+      return false;
+    } finally {
+      B(false);
+    }
+  }
   async function save(x, id = edit?.id, page = p) {
     if (busy) return;
     B(true);
@@ -432,7 +468,16 @@ function Home({ user }) {
           {!edit && error}
           {p === 1 ? (
             <Recipes
-              {...{ catalog, error, list, folder, setFolder, save, busy }}
+              {...{
+                catalog,
+                error,
+                list,
+                folder,
+                setFolder,
+                save,
+                busy,
+                changePart,
+              }}
               edit={E}
             />
           ) : p === 0 ? (
@@ -919,52 +964,84 @@ function Editor({ catalog, p, edit: x, user, save, busy, error, close }) {
                   />
                 </label>
                 Ingredients
-                {ingredients.map((a, i) => (
-                  <div className="recipeLine" key={i}>
-                    <section>
-                      <input
-                        required
-                        name={"ingredient" + i}
-                        onChange={(e) =>
-                          I(
-                            ingredients.map((y, j) =>
-                              j === i
-                                ? {
-                                    ...y,
-                                    item_name: e.target.value,
-                                    pantry_id: undefined,
-                                  }
-                                : y,
-                            ),
-                          )
-                        }
-                        placeholder="Ingredient"
-                        defaultValue={a.item_name}
-                      />
-                      <input
-                        placeholder="Qty"
-                        type="number"
-                        min=".001"
-                        step="any"
-                        name={"amount" + i}
-                        aria-label="Amount"
-                        defaultValue={a.quantity ?? ""}
-                      />
-                      <input
-                        name={"unit" + i}
-                        placeholder="Unit"
-                        defaultValue={a.unit}
-                      />
-                    </section>
-                    <LinkField
-                      key={a.item_name}
-                      items={catalog || []}
-                      name={a.item_name}
-                      field={"link" + i}
-                      initial={a.pantry_id === null ? "none" : a.pantry_id}
-                    />
-                  </div>
-                ))}
+                <div className="recipeRows">
+                  {ingredients.map((a, i) => (
+                    <RecipeRow
+                      key={i}
+                      a={a}
+                      linked={catalog?.find((y) => y.id === a.pantry_id)}
+                      busy={busy}
+                      change={(patch) =>
+                        I(
+                          ingredients.map((v, j) =>
+                            i === j ? { ...v, ...patch } : v,
+                          ),
+                        )
+                      }
+                    >
+                      <div className="recipeLine">
+                        <section>
+                          <input
+                            required
+                            name={"ingredient" + i}
+                            onChange={(e) =>
+                              I(
+                                ingredients.map((y, j) =>
+                                  j === i
+                                    ? {
+                                        ...y,
+                                        item_name: e.target.value,
+                                        pantry_id: undefined,
+                                      }
+                                    : y,
+                                ),
+                              )
+                            }
+                            placeholder="Ingredient"
+                            defaultValue={a.item_name}
+                          />
+                          <input
+                            placeholder="Qty"
+                            type="number"
+                            min=".001"
+                            step="any"
+                            name={"amount" + i}
+                            aria-label="Amount"
+                            value={a.quantity ?? ""}
+                            onChange={(e) =>
+                              I(
+                                ingredients.map((v, j) =>
+                                  i === j
+                                    ? { ...v, quantity: e.target.value }
+                                    : v,
+                                ),
+                              )
+                            }
+                          />
+                          <input
+                            name={"unit" + i}
+                            placeholder="Unit"
+                            value={a.unit || ""}
+                            onChange={(e) =>
+                              I(
+                                ingredients.map((v, j) =>
+                                  i === j ? { ...v, unit: e.target.value } : v,
+                                ),
+                              )
+                            }
+                          />
+                        </section>
+                        <LinkField
+                          key={a.item_name}
+                          items={catalog || []}
+                          name={a.item_name}
+                          field={"link" + i}
+                          initial={a.pantry_id === null ? "none" : a.pantry_id}
+                        />
+                      </div>
+                    </RecipeRow>
+                  ))}
+                </div>
                 <section>
                   <button
                     type="button"

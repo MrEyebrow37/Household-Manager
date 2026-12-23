@@ -1072,3 +1072,76 @@ dialog form label {
   font-size: 14px;
   color: #28583e;
 }
+.recipeRows {
+  border: 1px solid #e6e4db;
+  border-radius: 12px;
+  overflow: hidden;
+  background: white;
+  min-width: 0;
+}
+.cook .recipeRows {
+  margin-bottom: 14px;
+}
+.recipePart:first-child .stockRow {
+  border-top: 0;
+}
+.recipePart .stockRow {
+  display: flex;
+  gap: 4px;
+  padding: 0 4px;
+}
+.recipePart .stockRow .stepper {
+  grid-template-columns: 32px minmax(38px, 1fr) 32px;
+  max-width: 48%;
+  min-width: 106px;
+}
+.recipePart .stockName small {
+  display: block;
+  text-transform: none;
+  margin: 0;
+  font-size: 12px;
+}
+.recipePart .stockName b {
+  line-height: 1.2;
+}
+.recipePart .stockRow .stockName {
+  padding: 4px;
+  text-align: left;
+}
+.recipePart .partAmount {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+}
+.partAmount label {
+  font-size: 13px;
+}
+.partAmount input {
+  padding: 6px;
+}
+.partAmount button {
+  margin-top: 14px;
+}
+.recipeLine {
+  padding: 5px;
+}
+.recipeLine input {
+  padding: 7px;
+}
+.recipePart .stepper small {
+  overflow-wrap: anywhere;
+}
+.recipePart .stockRow .stepper small {
+  grid-column: 1/-1;
+  text-align: center;
+  display: block;
+}
+.recipePart .stockRow .stepper .stockCount {
+  padding: 1px;
+  max-width: 100%;
+}
+.recipePart .stockRow .stepper .stockCount:focus-visible {
+  outline-offset: -2px;
+}

@@ -7,7 +7,7 @@ import {
   Pencil,
   ArrowLeft,
 } from "lucide-react";
-import { label } from "./measures";
+import { RecipeRow } from "./RecipeRow";
 import { Review } from "./Links";
 
 export const sections = ["Meals", "Sides", "Desserts"];
@@ -20,6 +20,7 @@ export function Recipes({
   edit,
   save,
   busy,
+  changePart,
 }) {
   const [review, setReview] = useState(false);
   const [query, search] = useState("");
@@ -58,33 +59,17 @@ export function Recipes({
         </small>
         <h2>{recipe.title}</h2>
         <h3>Ingredients</h3>
-        <ul>
-          {parts.map((a, i) => {
-            const linked = byId.get(a.pantry_id);
-            return (
-              <li key={i}>
-                <strong>
-                  {[a.quantity, a.unit].filter(Boolean).join(" ")}
-                </strong>{" "}
-                {a.item_name}
-                {catalog && (
-                  <small>
-                    {linked
-                      ? linked.name +
-                        " · " +
-                        (linked.tracking_mode === "status"
-                          ? linked.stock_level
-                          : linked.quantity +
-                            " " +
-                            label(linked.unit) +
-                            " on hand")
-                      : "No pantry link"}
-                  </small>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <div className="recipeRows">
+          {parts.map((a, i) => (
+            <RecipeRow
+              key={a.id || i}
+              a={a}
+              linked={byId.get(a.pantry_id)}
+              busy={busy}
+              change={(patch) => changePart(recipe, i, patch)}
+            />
+          ))}
+        </div>
         <button
           className="green"
           disabled={busy || !parts.length || !catalog}
