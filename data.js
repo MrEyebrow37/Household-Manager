@@ -1,10 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
+export const selectedHome = sessionStorage.getItem("hearth-home") || "pick";
 const key =
   import.meta.env.VITE_DEMO === "true"
     ? null
     : import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const db = key
   ? createClient(import.meta.env.VITE_SUPABASE_URL, key, {
+      global: { headers: { "X-Client-Info": "hearth/" + selectedHome } },
       auth: { flowType: "pkce" },
     })
   : null;
