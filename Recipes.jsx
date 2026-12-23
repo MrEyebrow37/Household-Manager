@@ -7,10 +7,21 @@ import {
   Pencil,
   ArrowLeft,
 } from "lucide-react";
-import { item } from "./data";
+import { label } from "./measures";
+import { Review } from "./Links";
 
 export const sections = ["Meals", "Sides", "Desserts"];
-export function Recipes({ list, folder, setFolder, edit, save, busy }) {
+export function Recipes({
+  catalog,
+  error,
+  list,
+  folder,
+  setFolder,
+  edit,
+  save,
+  busy,
+}) {
+  const [review, setReview] = useState(false);
   const [query, search] = useState("");
   const [open, show] = useState(null);
   const category = (x) => x.category || "Meals";
@@ -28,6 +39,7 @@ export function Recipes({ list, folder, setFolder, edit, save, busy }) {
     .sort((a, b) => a.title.localeCompare(b.title));
   if (recipe) {
     const parts = recipe.recipe_ingredients;
+    const byId = new Map((catalog || []).map((x) => [x.id, x]));
     return (
       <article className="cook">
         <section>
@@ -47,36 +59,46 @@ export function Recipes({ list, folder, setFolder, edit, save, busy }) {
         <h2>{recipe.title}</h2>
         <h3>Ingredients</h3>
         <ul>
-          {parts.map((a, i) => (
-            <li key={i}>
-              <strong>{[a.quantity, a.unit].filter(Boolean).join(" ")}</strong>{" "}
-              {a.item_name}
-            </li>
-          ))}
+          {parts.map((a, i) => {
+            const linked = byId.get(a.pantry_id);
+            return (
+              <li key={i}>
+                <strong>
+                  {[a.quantity, a.unit].filter(Boolean).join(" ")}
+                </strong>{" "}
+                {a.item_name}
+                {catalog && (
+                  <small>
+                    {linked
+                      ? linked.name +
+                        " · " +
+                        (linked.tracking_mode === "status"
+                          ? linked.stock_level
+                          : linked.quantity +
+                            " " +
+                            label(linked.unit) +
+                            " on hand")
+                      : "No pantry link"}
+                  </small>
+                )}
+              </li>
+            );
+          })}
         </ul>
         <button
           className="green"
-          disabled={busy || !parts.length}
-          onClick={() =>
-            save(
-              parts.map((a) => ({
-                ...item(
-                  a.quantity == null && a.unit
-                    ? a.item_name + " (" + a.unit + ")"
-                    : a.item_name,
-                  a.quantity ?? 1,
-                  a.quantity == null ? "" : a.unit,
-                ),
-                added_from_recipe: recipe.id,
-              })),
-              null,
-              0,
-            )
-          }
+          disabled={busy || !parts.length || !catalog}
+          onClick={() => setReview(true)}
         >
           <Plus />
           Add ingredients to groceries
         </button>
+        {review && catalog && (
+          <Review
+            {...{ parts, items: catalog, recipe, save, busy, error }}
+            close={() => setReview(false)}
+          />
+        )}
         <h3>Instructions</h3>
         <p>{recipe.instructions || "No instructions yet."}</p>
       </article>

@@ -1,3 +1,7 @@
+import { ingredientCatalog } from "./data";
+import { LinkField, resolve } from "./Links";
+import { stockAmount, grocery } from "./ingredientMath";
+import { label } from "./measures";
 import { IngredientFields } from "./IngredientFields";
 import PageNav from "./PageNav";
 import { favoriteItems } from "./data";
@@ -172,6 +176,29 @@ function Home({ user }) {
     [filter, F] = useState("All"),
     [query, Q] = useState("");
   const [folder, setFolder] = useState("");
+  const [catalog, C] = useState(null);
+  const needsCatalog = p === 1 || (p === 0 && !!edit);
+  useEffect(() => {
+    if (!needsCatalog) {
+      C(null);
+      return;
+    }
+    let active = true;
+    const sync = () =>
+      ingredientCatalog()
+        .then((items) => {
+          if (active) C(items);
+        })
+        .catch((e) => {
+          if (active) R(e.message);
+        });
+    sync();
+    window.addEventListener("focus", sync);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", sync);
+    };
+  }, [needsCatalog]);
   const [stars, setStars] = useState([]);
   useEffect(() => {
     if (p !== 0) return;
@@ -400,7 +427,10 @@ function Home({ user }) {
           </section>
           {!edit && error}
           {p === 1 ? (
-            <Recipes {...{ list, folder, setFolder, save, busy }} edit={E} />
+            <Recipes
+              {...{ catalog, error, list, folder, setFolder, save, busy }}
+              edit={E}
+            />
           ) : p === 0 ? (
             <div className="layout">
               <div>
@@ -584,6 +614,7 @@ function Home({ user }) {
                         if (!matches.length)
                           save({
                             ...item(name, 1, unit || ""),
+                            pantry_id: id,
                             category: category || "Other",
                           });
                         else if (matches.every((x) => x.is_checked))
@@ -631,7 +662,7 @@ function Home({ user }) {
       )}
       {edit && (
         <Editor
-          {...{ p, edit, user, save, busy, error }}
+          {...{ catalog, p, edit, user, save, busy, error }}
           close={() => {
             E(null);
             R("");
@@ -641,11 +672,20 @@ function Home({ user }) {
     </>
   );
 }
-function Editor({ p, edit: x, user, save, busy, error, close }) {
+function Editor({ catalog, p, edit: x, user, save, busy, error, close }) {
   const [ingredients, I] = useState(x.recipe_ingredients || [item("")]);
+  const [title, T] = useState(x.item_name || "");
+  const [unit, U] = useState(x.unit || "");
+  const [qty, N] = useState(x.quantity ?? 1);
+  const [link, L] = useState(x.pantry_id || (x.id ? "none" : ""));
+  const supply = resolve(catalog || [], title, link);
+  const amount = supply
+    ? stockAmount({ quantity: qty, unit: unit.trim() || supply.unit }, supply)
+    : null;
   function submit(e) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
+    if (p === 0 && supply && amount == null) return;
     const updated_at = new Date().toISOString();
     const quantities = { quantity: +f.quantity, unit: f.unit ?? x.unit ?? "" };
     save(
@@ -655,6 +695,9 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
           ...quantities,
           category: f.category,
           is_checked: !!x.is_checked,
+          ...(supply
+            ? { ...grocery(supply, amount), is_checked: !!x.is_checked }
+            : { pantry_id: null }),
         },
         {
           title: f.title.trim(),
@@ -664,13 +707,16 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
           recipe_ingredients:
             p !== 1
               ? []
-              : ingredients.map((_, i) =>
-                  item(
+              : ingredients.map((_, i) => ({
+                  ...item(
                     f["ingredient" + i].trim(),
                     f["amount" + i] ? +f["amount" + i] : null,
                     f["unit" + i],
                   ),
-                ),
+                  pantry_id:
+                    resolve(catalog || [], f["ingredient" + i], f["link" + i])
+                      ?.id ?? null,
+                })),
         },
         {
           name: f.title.trim(),
@@ -725,10 +771,52 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
             pattern=".*\S.*"
             required
             defaultValue={x.title || x.name || x.item_name}
+            onChange={(e) => {
+              if (p === 0) {
+                T(e.target.value);
+                L("");
+              }
+            }}
+            list={p === 0 ? "pantryChoices" : undefined}
           />
         </label>
         {p % 2 === 0 ? (
           <>
+            {p === 0 && (
+              <>
+                <datalist id="pantryChoices">
+                  {(catalog || []).map((y) => (
+                    <option key={y.id} value={y.name} />
+                  ))}
+                </datalist>
+                <label>
+                  Pantry match
+                  <select
+                    value={link}
+                    onChange={(e) => {
+                      L(e.target.value);
+                      const y = catalog?.find((v) => v.id === e.target.value);
+                      if (y) {
+                        T(y.name);
+                        e.target.form.elements.title.value = y.name;
+                      }
+                    }}
+                  >
+                    <option value="">
+                      Auto ·{" "}
+                      {resolve(catalog || [], title, "")?.name ||
+                        "No unique match"}
+                    </option>
+                    <option value="none">Keep separate</option>
+                    {(catalog || []).map((y) => (
+                      <option key={y.id} value={y.id}>
+                        {y.name} · {label(y.unit)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
             {p === 2 ? (
               <IngredientFields x={x} />
             ) : (
@@ -741,24 +829,47 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
                     step="any"
                     min={p === 2 ? 0 : 0.001}
                     name="quantity"
-                    defaultValue={x.quantity ?? 1}
+                    value={qty}
+                    onChange={(e) => N(e.target.value)}
                   />
                 </label>
                 <label>
                   Unit
                   <input
                     name="unit"
-                    defaultValue={x.unit}
-                    placeholder="e.g. kg"
+                    value={unit}
+                    onChange={(e) => U(e.target.value)}
+                    placeholder={supply ? label(supply.unit) : "e.g. kg"}
                   />
                 </label>
               </section>
             )}{" "}
+            {p === 0 && supply && (
+              <small role="status">
+                {amount == null
+                  ? "Check the quantity and unit. No safe conversion is available."
+                  : "Shopping for " +
+                    amount +
+                    " " +
+                    label(supply.unit) +
+                    " · " +
+                    supply.name +
+                    ". Type package for " +
+                    supply.package_size +
+                    " " +
+                    label(supply.unit) +
+                    " per package."}
+              </small>
+            )}
             <label>
               {p ? "Location" : "Category"}
               <select
+                disabled={p === 0 && !!supply}
+                key={supply?.id || "category"}
                 name={p ? "location" : "category"}
-                defaultValue={p ? x.location : x.category || "Other"}
+                defaultValue={
+                  p ? x.location : supply?.category || x.category || "Other"
+                }
               >
                 {(p ? locations : categories).map((s) => (
                   <option key={s}>{s}</option>
@@ -805,28 +916,50 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
                 </label>
                 Ingredients
                 {ingredients.map((a, i) => (
-                  <section key={i}>
-                    <input
-                      required
-                      name={"ingredient" + i}
-                      placeholder="Ingredient"
-                      defaultValue={a.item_name}
+                  <div className="recipeLine" key={i}>
+                    <section>
+                      <input
+                        required
+                        name={"ingredient" + i}
+                        onChange={(e) =>
+                          I(
+                            ingredients.map((y, j) =>
+                              j === i
+                                ? {
+                                    ...y,
+                                    item_name: e.target.value,
+                                    pantry_id: undefined,
+                                  }
+                                : y,
+                            ),
+                          )
+                        }
+                        placeholder="Ingredient"
+                        defaultValue={a.item_name}
+                      />
+                      <input
+                        placeholder="Qty"
+                        type="number"
+                        min=".001"
+                        step="any"
+                        name={"amount" + i}
+                        aria-label="Amount"
+                        defaultValue={a.quantity ?? ""}
+                      />
+                      <input
+                        name={"unit" + i}
+                        placeholder="Unit"
+                        defaultValue={a.unit}
+                      />
+                    </section>
+                    <LinkField
+                      key={a.item_name}
+                      items={catalog || []}
+                      name={a.item_name}
+                      field={"link" + i}
+                      initial={a.pantry_id === null ? "none" : a.pantry_id}
                     />
-                    <input
-                      placeholder="Qty"
-                      type="number"
-                      min=".001"
-                      step="any"
-                      name={"amount" + i}
-                      aria-label="Amount"
-                      defaultValue={a.quantity ?? ""}
-                    />
-                    <input
-                      name={"unit" + i}
-                      placeholder="Unit"
-                      defaultValue={a.unit}
-                    />
-                  </section>
+                  </div>
                 ))}
                 <section>
                   <button
@@ -869,7 +1002,14 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
               Delete
             </button>
           )}
-          <button disabled={busy} className="green">
+          <button
+            disabled={
+              busy ||
+              (p < 2 && !catalog) ||
+              (p === 0 && !!supply && amount == null)
+            }
+            className="green"
+          >
             Save {types[p]}
           </button>
         </section>

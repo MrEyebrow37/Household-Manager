@@ -1017,3 +1017,58 @@ input.grocerySearch {
   color: #91540c;
   font-weight: 600;
 }
+.review {
+  width: min(94vw, 530px);
+  padding: 18px;
+}
+.review form,
+.reviewRow {
+  gap: 8px;
+}
+.reviewRow {
+  display: grid;
+  border-top: 1px solid #e2e5dc;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.reviewRow label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.reviewRow input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: #28634b;
+}
+.reviewQty input {
+  width: 120px;
+}
+.review form > .green {
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+}
+.recipeLine {
+  border-top: 1px solid #e2e5dc;
+  padding-top: 8px;
+}
+.recipeLine section {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 5px;
+}
+.recipeLine section input:first-child:not(:last-child) {
+  width: 100%;
+}
+.recipeLine input,
+.recipeLine select,
+.reviewRow,
+dialog form label {
+  min-width: 0;
+}
+.recipeLine select {
+  font-size: 14px;
+  color: #28583e;
+}

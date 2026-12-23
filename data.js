@@ -112,7 +112,7 @@ export async function load(page) {
               .from(t)
               .select(
                 i === 1
-                  ? "id,title,category,prep_minutes,instructions,recipe_ingredients(item_name,quantity,unit,position)"
+                  ? "id,title,category,prep_minutes,instructions,recipe_ingredients(pantry_id,item_name,quantity,unit,position)"
                   : "*",
               )
               .order(
@@ -369,4 +369,16 @@ export async function changeToBuy(x, delta) {
   }
   localStorage.setItem(cache, JSON.stringify(all));
   return (await toBuyTotals()).get(key) || 0;
+}
+
+export async function ingredientCatalog() {
+  if (!db) return (await load())[2];
+  return check(
+    db
+      .from("pantry_items")
+      .select(
+        "id,name,unit,category,location,quantity,package_size,grams_per_cup,ingredient_aliases,tracking_mode,stock_level",
+      )
+      .order("name"),
+  );
 }

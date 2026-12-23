@@ -147,8 +147,7 @@ export function IngredientFields({ x }) {
       )}
       {x.id && unit !== (x.unit || "") && (
         <small>
-          Existing groceries keep their original units. Update those items
-          separately to keep the To buy count matched.
+          Finish or remove linked groceries before changing the stock unit.
         </small>
       )}
       <details>
