@@ -895,10 +895,10 @@ input.grocerySearch {
 @media (max-width: 760px),
   (pointer: coarse) and (max-height: 500px) and (max-width: 1000px) {
   html {
-    scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
   header ~ main {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
   }
   header > div > strong {
     font-size: 23px;
@@ -917,9 +917,9 @@ input.grocerySearch {
     background: #fffefa;
     border-top: 1px solid #dedfd7;
     box-shadow: 0 -4px 18px #243c320a;
-    padding: 5px max(6px, env(safe-area-inset-right))
-      calc(5px + env(safe-area-inset-bottom))
-      max(6px, env(safe-area-inset-left));
+    padding: 5px max(12px, env(safe-area-inset-right))
+      calc(17px + env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
   }
   .pageNav .pageTrigger,
   .pageShortcuts button {
@@ -951,7 +951,7 @@ input.grocerySearch {
     bottom: calc(100% + 5px);
     width: min(312px, 96vw);
     max-height: calc(
-      100dvh - 88px - env(safe-area-inset-bottom) - env(safe-area-inset-top)
+      100dvh - 100px - env(safe-area-inset-bottom) - env(safe-area-inset-top)
     );
   }
   .pageNav:has(.pageShortcuts:empty) {
