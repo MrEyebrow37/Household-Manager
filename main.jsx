@@ -1,3 +1,5 @@
+import Planner from "./Planner";
+import { CalendarDays } from "lucide-react";
 import { ingredientCatalog } from "./data";
 import { LinkField, resolve } from "./Links";
 import { stockAmount, grocery } from "./ingredientMath";
@@ -48,8 +50,8 @@ import "@fontsource/fraunces/latin-500.css";
 import "./style.css";
 import bag from "./bag.svg";
 import { db, check, load, write, categories, locations, item } from "./data";
-const names = ["Groceries", "Recipes", "Pantry", "Notes"],
-  icons = [ShoppingBasket, BookOpen, Refrigerator, NotebookPen],
+const names = ["Groceries", "Recipes", "Pantry", "Notes", "Meal planner"],
+  icons = [ShoppingBasket, BookOpen, Refrigerator, NotebookPen, CalendarDays],
   types = ["item", "recipe", "supply", "note"];
 const brand = (
   <strong>
@@ -223,7 +225,7 @@ function Home({ user }) {
   const currentPage = useRef(p);
   currentPage.current = p;
   async function refresh() {
-    if (currentPage.current !== p) return;
+    if (p === 4 || currentPage.current !== p) return;
     const v = ++version.current;
     try {
       const next = await load(p);
@@ -344,7 +346,7 @@ function Home({ user }) {
       B(false);
     }
   }
-  const list = data[p],
+  const list = p === 4 ? [] : data[p],
     done = list.filter((x) => x.is_checked).length;
   const matched =
     p === 2
@@ -406,7 +408,9 @@ function Home({ user }) {
           )}
         </div>
       </header>
-      {p === 3 ? (
+      {p === 4 ? (
+        <Planner go={go} />
+      ) : p === 3 ? (
         <Notes
           user={user}
           notes={data[3]}
