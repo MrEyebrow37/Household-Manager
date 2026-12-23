@@ -969,3 +969,51 @@ input.grocerySearch {
     font-size: 11px;
   }
 }
+.ingredientFields,
+.ingredientFields details[open] {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.ingredientFields summary {
+  cursor: pointer;
+  color: #28634b;
+  font-weight: 600;
+  padding: 6px 0;
+}
+.unitPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ingredientFields label {
+  min-width: 0;
+  font-size: 14px;
+}
+.ingredientFields input,
+.ingredientFields select {
+  font-size: 16px;
+}
+.stepper .stockLevel {
+  grid-column: 1/-1;
+  width: 100%;
+  font-size: 14px;
+  border: none;
+  font-weight: 600;
+  padding: 3px;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+}
+.stepper.low {
+  background: #fff1ce;
+  color: #804704;
+}
+.stepper.out {
+  background: #f9e6df;
+  color: #883e29;
+}
+.stockName small.low {
+  color: #91540c;
+  font-weight: 600;
+}

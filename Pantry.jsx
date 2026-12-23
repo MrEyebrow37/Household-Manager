@@ -1,3 +1,4 @@
+import { choices, convert, label } from "./measures";
 import React, { useState, useRef, useEffect } from "react";
 import { Minus, Plus, Star } from "lucide-react";
 import {
@@ -9,7 +10,16 @@ import {
   changeToBuy,
 } from "./data";
 
-export function Pantry({ rows, busy, edit, adjust, toggleStar }) {
+function levelOf(x) {
+  return x.tracking_mode === "status"
+    ? x.stock_level
+    : !x.quantity
+      ? "out"
+      : x.quantity <= x.minimum_stock
+        ? "low"
+        : "good";
+}
+export function Pantry({ rows, busy, edit, adjust, changeLevel, toggleStar }) {
   const [totals, setTotals] = useState(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -70,7 +80,13 @@ export function Pantry({ rows, busy, edit, adjust, toggleStar }) {
   const groups = new Map(["Favorites", ...categories].map((c) => [c, []]));
   for (const row of rows) {
     if (location && row.location !== location) continue;
-    if (stock && row.quantity > 0 !== (stock === "in")) continue;
+    const level = levelOf(row);
+    if (
+      (stock === "in" && level === "out") ||
+      (stock === "out" && level !== "out") ||
+      (stock === "low" && level !== "low")
+    )
+      continue;
     (
       groups.get(row.favorite ? "Favorites" : row.category) ||
       groups.get("Other")
@@ -99,6 +115,7 @@ export function Pantry({ rows, busy, edit, adjust, toggleStar }) {
         >
           <option value="">All items</option>
           <option value="in">In stock</option>
+          <option value="low">Low stock</option>
           <option value="out">Out of stock</option>
         </select>
       </section>
@@ -139,40 +156,63 @@ export function Pantry({ rows, busy, edit, adjust, toggleStar }) {
                       onClick={() => edit(x)}
                     >
                       <b>{x.name}</b>
-                      <small>
+                      <small className={levelOf(x)}>
                         {x.location}
                         {x.unit ? " · " + x.unit : ""}
+                        {levelOf(x) === "low" && x.tracking_mode !== "status"
+                          ? " · Low"
+                          : ""}
                       </small>
                     </button>
                     <div
-                      className="stepper hand"
+                      className={
+                        "stepper hand " +
+                        (x.tracking_mode === "status" ? levelOf(x) : "")
+                      }
                       role="group"
                       aria-label={"On hand " + x.name}
                     >
                       <small>On hand</small>{" "}
-                      <button
-                        disabled={busy || !(x.quantity > 0)}
-                        aria-label={"Decrease " + x.name}
-                        onClick={() => adjust(x, -1)}
-                      >
-                        <Minus />
-                      </button>
-                      <button
-                        className="stockCount"
-                        title="Adjust quantity"
-                        disabled={busy}
-                        onClick={() => pick(x)}
-                        aria-label={x.name + " quantity"}
-                      >
-                        {x.quantity ?? 0}
-                      </button>
-                      <button
-                        disabled={busy}
-                        aria-label={"Increase " + x.name}
-                        onClick={() => adjust(x, 1)}
-                      >
-                        <Plus />
-                      </button>
+                      {x.tracking_mode === "status" ? (
+                        <select
+                          className="stockLevel"
+                          disabled={busy}
+                          aria-label={"Status of " + x.name}
+                          value={x.stock_level}
+                          onChange={(e) => changeLevel(x, e.target.value)}
+                        >
+                          <option value="good">Good</option>
+                          <option value="low">Low</option>
+                          <option value="out">Out</option>
+                        </select>
+                      ) : (
+                        <>
+                          {" "}
+                          <button
+                            disabled={busy || !(x.quantity > 0)}
+                            aria-label={"Decrease " + x.name}
+                            onClick={() => adjust(x, -1)}
+                          >
+                            <Minus />
+                          </button>
+                          <button
+                            className="stockCount"
+                            title="Adjust quantity"
+                            disabled={busy}
+                            onClick={() => pick(x)}
+                            aria-label={x.name + " quantity"}
+                          >
+                            {x.quantity ?? 0}
+                          </button>
+                          <button
+                            disabled={busy}
+                            aria-label={"Increase " + x.name}
+                            onClick={() => adjust(x, 1)}
+                          >
+                            <Plus />
+                          </button>
+                        </>
+                      )}{" "}
                     </div>
                     <div
                       className="stepper buy"
@@ -215,7 +255,12 @@ export function Pantry({ rows, busy, edit, adjust, toggleStar }) {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              const value = e.currentTarget.elements.amount.valueAsNumber;
+              const value = convert(
+                e.currentTarget.elements.amount.valueAsNumber,
+                e.currentTarget.elements.measure.value,
+                target,
+              );
+              if (value === null) return;
               const mode = e.nativeEvent.submitter?.value || "set";
               const total =
                 mode === "set"
@@ -236,7 +281,7 @@ export function Pantry({ rows, busy, edit, adjust, toggleStar }) {
           >
             <h2>{target.name}</h2>
             <p>
-              On hand · {target.quantity ?? 0} {target.unit}
+              On hand · {target.quantity ?? 0} {label(target.unit)}
             </p>
             <label>
               Amount
@@ -250,6 +295,21 @@ export function Pantry({ rows, busy, edit, adjust, toggleStar }) {
                 required
                 placeholder="Enter quantity"
               />
+            </label>
+            <label>
+              Unit
+              <select name="measure" defaultValue={target.unit || ""}>
+                {choices(target).map((u) => (
+                  <option key={u} value={u}>
+                    {label(u)}
+                  </option>
+                ))}
+                {target.package_size > 0 && (
+                  <option value="package">
+                    Packages ({target.package_size} {label(target.unit)})
+                  </option>
+                )}
+              </select>
             </label>
             <section className="stockActions">
               <button className="green" value="set">

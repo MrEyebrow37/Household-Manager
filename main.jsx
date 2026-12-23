@@ -1,3 +1,4 @@
+import { IngredientFields } from "./IngredientFields";
 import PageNav from "./PageNav";
 import { favoriteItems } from "./data";
 import { Pantry } from "./Pantry";
@@ -612,6 +613,16 @@ function Home({ user }) {
                 busy={busy}
                 edit={E}
                 adjust={adjust}
+                changeLevel={(x, level) =>
+                  save(
+                    {
+                      stock_level: level,
+                      in_stock: level !== "out",
+                      updated_at: new Date().toISOString(),
+                    },
+                    x.id,
+                  )
+                }
                 toggleStar={(x) => save({ favorite: !x.favorite }, x.id)}
               />
             </>
@@ -636,7 +647,7 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
     const updated_at = new Date().toISOString();
-    const quantities = { quantity: +f.quantity, unit: f.unit };
+    const quantities = { quantity: +f.quantity, unit: f.unit ?? x.unit ?? "" };
     save(
       [
         {
@@ -664,9 +675,27 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
         {
           name: f.title.trim(),
           ...quantities,
+          tracking_mode: f.tracking_mode,
+          stock_level:
+            f.stock_level ||
+            (+f.quantity > 0
+              ? +f.quantity <= +f.minimum_stock
+                ? "low"
+                : "good"
+              : "out"),
+          package_size: +f.package_size || (x.package_size ?? 1),
+          minimum_stock:
+            f.minimum_stock === undefined
+              ? (x.minimum_stock ?? 0)
+              : +f.minimum_stock,
+          grams_per_cup: +f.grams_per_cup || null,
+          ingredient_aliases: (f.aliases || "")
+            .split("\n")
+            .map((v) => v.trim())
+            .filter(Boolean),
           location: f.location,
           category: f.stockCategory,
-          in_stock: +f.quantity > 0,
+          in_stock: f.stock_level ? f.stock_level !== "out" : +f.quantity > 0,
           updated_at,
         },
       ][p],
@@ -700,27 +729,31 @@ function Editor({ p, edit: x, user, save, busy, error, close }) {
         </label>
         {p % 2 === 0 ? (
           <>
-            <section>
-              <label>
-                Quantity
-                <input
-                  required
-                  type="number"
-                  step="any"
-                  min={p === 2 ? 0 : 0.001}
-                  name="quantity"
-                  defaultValue={x.quantity ?? 1}
-                />
-              </label>
-              <label>
-                Unit
-                <input
-                  name="unit"
-                  defaultValue={x.unit}
-                  placeholder="e.g. kg"
-                />
-              </label>
-            </section>
+            {p === 2 ? (
+              <IngredientFields x={x} />
+            ) : (
+              <section>
+                <label>
+                  Quantity
+                  <input
+                    required
+                    type="number"
+                    step="any"
+                    min={p === 2 ? 0 : 0.001}
+                    name="quantity"
+                    defaultValue={x.quantity ?? 1}
+                  />
+                </label>
+                <label>
+                  Unit
+                  <input
+                    name="unit"
+                    defaultValue={x.unit}
+                    placeholder="e.g. kg"
+                  />
+                </label>
+              </section>
+            )}{" "}
             <label>
               {p ? "Location" : "Category"}
               <select
