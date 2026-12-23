@@ -1,3 +1,5 @@
+import Calendar from "./Calendar";
+import {db} from "./data";
 import { Cook, History } from "./Cooking";
 import { recentHistory, recordMeal } from "./planning";
 import React, { useState, useEffect, useRef } from "react";
@@ -339,6 +341,7 @@ export default function Planner({ go }) {
           This week
         </button>
       </section>
+      {db && <Calendar />}
       <section className="weekPicker">
         <button
           aria-label="Previous week"
@@ -523,6 +526,7 @@ export default function Planner({ go }) {
               commit={(row) =>
                 run(async () => {
                   await saveMeal(meal.id, row);
+                  if (db) window.dispatchEvent(new Event("meal-saved"));
                   edit(null);
                   if (row && sunday(day(row.meal_date)) !== start)
                     move(sunday(day(row.meal_date)));

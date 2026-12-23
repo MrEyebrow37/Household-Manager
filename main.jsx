@@ -173,7 +173,7 @@ function App() {
   );
 }
 function Home({ user }) {
-  const [p, P] = useState(0),
+  const [p, P] = useState(/\b(planner|calendar)=/.test(location.search) ? 4 : 0),
     [data, D] = useState([[], [], [], []]),
     [edit, E] = useState(null),
     [err, R] = useState(""),
