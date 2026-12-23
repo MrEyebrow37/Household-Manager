@@ -68,7 +68,8 @@ section {
   justify-content: space-between;
 }
 header > div {
-  height: 84px;
+  position: relative;
+  height: 64px;
 }
 strong,
 h1,
@@ -88,9 +89,7 @@ strong svg {
   padding: 7px;
   border-radius: 12px;
 }
-nav button {
-  padding: 12px 17px;
-}
+
 .heading {
   margin: 48px 0 28px;
 }
@@ -358,25 +357,6 @@ form section input:first-child:not(:last-child) {
     grid-template-columns: 1fr;
     gap: 0;
   }
-  header > div {
-    flex-wrap: wrap;
-    height: auto;
-    padding: 15px 0;
-    gap: 12px;
-  }
-  nav {
-    order: 3;
-    width: 100%;
-    justify-content: space-between;
-    gap: 0;
-  }
-  nav button {
-    flex-direction: column;
-    font-size: 13px;
-    padding: 8px;
-    gap: 4px;
-    flex: 1;
-  }
   h1 {
     font-size: 32px;
   }
@@ -466,31 +446,6 @@ dialog {
 }
 .security article button:last-child {
   color: #953e31;
-}
-@media (max-width: 1080px) {
-  header > div {
-    height: auto;
-    flex-wrap: wrap;
-    padding: 14px 0;
-  }
-  nav {
-    order: 3;
-    width: 100%;
-    justify-content: space-around;
-  }
-}
-@media (max-width: 520px) {
-  header > div > button {
-    font-size: 13px;
-    padding: 6px;
-    gap: 4px;
-  }
-  strong {
-    font-size: 22px;
-  }
-  header > div {
-    gap: 5px;
-  }
 }
 .taskLine {
   display: flex;
@@ -826,4 +781,158 @@ input.grocerySearch {
   padding: 8px 4px;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.pageNav {
+  flex: 1;
+  min-width: 0;
+  margin-left: 14px;
+  gap: 8px;
+}
+.pageNav button {
+  white-space: nowrap;
+  min-height: 42px;
+  gap: 7px;
+  padding: 8px 12px;
+}
+.pageNav .pageText {
+  display: inline;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+.pageTrigger {
+  background: #f0f3eb;
+  border: 1px solid #dbe4d6;
+  color: #28583e;
+}
+.pageTrigger svg:last-child {
+  width: 14px;
+}
+.pageTrigger[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.pageShortcuts {
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.pageShortcuts button {
+  flex-shrink: 0;
+}
+.pageNav [aria-current="page"] {
+  background: #dfece0;
+  color: #1d5736;
+}
+.pageList {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% - 4px);
+  width: min(312px, 100%);
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+  background: #fffefa;
+  border: 1px solid #dedfd7;
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 14px 40px #20352726;
+}
+.pageList h2 {
+  font-size: 23px;
+  margin: 3px 8px;
+}
+.pageList p {
+  margin: 4px 8px 12px;
+  color: #627064;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.pageChoice {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+}
+.pageChoice button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+}
+.pageStar {
+  color: #748379;
+}
+.pageStar[aria-pressed="true"] {
+  color: #b87510;
+}
+.pageNav button:focus-visible {
+  outline: 2px solid #326247;
+  outline-offset: -3px;
+}
+@media (max-width: 1080px) {
+  header > div {
+    gap: 4px;
+    height: 56px;
+  }
+  header > div > button {
+    font-size: 0;
+    gap: 0;
+    width: 40px;
+    height: 42px;
+    padding: 0;
+  }
+  .pageNav {
+    margin-left: 5px;
+  }
+  .pageShortcuts button {
+    width: 42px;
+    padding: 0;
+  }
+  .pageShortcuts .pageText {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  header > div {
+    width: 96%;
+  }
+  header > div > strong {
+    font-size: 0;
+    gap: 0;
+  }
+  header > div > strong svg {
+    width: 32px;
+    height: 32px;
+  }
+  .pageList {
+    left: 0;
+  }
+  .pageNav {
+    gap: 3px;
+    margin: 0;
+  }
+  .pageNav .pageTrigger {
+    font-size: 14px;
+    padding: 6px;
+    gap: 4px;
+  }
+  .pageTrigger svg:last-child {
+    display: none;
+  }
+  .pageShortcuts {
+    gap: 0;
+  }
+  .pageShortcuts button,
+  header > div > button {
+    width: 36px;
+  }
+  header > div > small {
+    font-size: 11px;
+    width: 36px;
+  }
+}
+@media (max-width: 385px) {
+  header > div > strong {
+    display: none;
+  }
 }

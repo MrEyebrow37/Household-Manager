@@ -1,3 +1,4 @@
+import PageNav from "./PageNav";
 import { favoriteItems } from "./data";
 import { Pantry } from "./Pantry";
 import { adjustStock, stockChecked } from "./data";
@@ -349,24 +350,18 @@ function Home({ user }) {
       <header>
         <div>
           {brand}
-          <nav>
-            {names.map((n, i) => {
-              const Icon = icons[i];
-              return (
-                <button
-                  key={n}
-                  className={p === i ? "active" : ""}
-                  onClick={() => go(i)}
-                >
-                  <Icon />
-                  {n}
-                </button>
-              );
-            })}
-          </nav>
+          <PageNav
+            key={user.id}
+            userId={user.id}
+            names={names}
+            icons={icons}
+            current={p}
+            go={go}
+          />
           {db && <Security user={user} />}
           {db ? (
             <button
+              aria-label="Sign out"
               title={"Sign out of " + user.email}
               onClick={async () => {
                 const { error } = await db.auth.signOut();

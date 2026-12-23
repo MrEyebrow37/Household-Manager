@@ -67,6 +67,8 @@ export function Security({ user }) {
   return (
     <>
       <button
+        aria-label="Security"
+        title="Account security"
         onClick={() => {
           dialog.current.showModal();
           if (here) run();
