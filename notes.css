@@ -75,9 +75,6 @@
 .titleRows button[aria-pressed="false"] {
   color: #65746b;
 }
-.noteDialog {
-  width: min(560px, 94vw);
-}
 .noteDialog > label {
   display: block;
   margin: 12px 0;

@@ -319,7 +319,7 @@ input[type="checkbox"] {
 }
 dialog,
 .login {
-  width: min(450px, 94vw);
+  width: min(var(--dialog-width, 450px), 94vw);
   padding: 26px;
   margin: auto;
   color: inherit;
@@ -419,7 +419,9 @@ dialog form {
   grid-template-columns: 100%;
 }
 dialog {
-  max-height: 90dvh;
+  --dialog-height: 90dvh;
+  max-height: var(--dialog-height);
+  overscroll-behavior: contain;
   overflow: auto;
 }
 .grid article {
@@ -1018,7 +1020,7 @@ input.grocerySearch {
   font-weight: 600;
 }
 .review {
-  width: min(94vw, 530px);
+  --dialog-width: 530px;
   padding: 18px;
 }
 .review form,

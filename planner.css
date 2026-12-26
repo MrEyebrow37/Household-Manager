@@ -70,7 +70,6 @@
 }
 .planDialog {
   padding: 20px;
-  width: min(490px, 94vw);
 }
 .planDialog h2 {
   font-size: 25px;

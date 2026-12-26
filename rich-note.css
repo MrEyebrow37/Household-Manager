@@ -2,12 +2,9 @@
   --safe-top: env(safe-area-inset-top, 0px);
   display: flex;
   flex-direction: column;
-  width: min(1080px, 96vw);
-  max-width: 100vw;
-  height: 94dvh;
-  max-height: 100dvh;
+  --dialog-width: 1080px;
+  height: var(--dialog-height);
   padding: 0 clamp(18px, 4vw, 54px) 20px;
-  overscroll-behavior: contain;
   scroll-padding-top: calc(120px + var(--safe-top));
 }
 .noteDialog:has(.richNote) > * {
@@ -29,11 +26,6 @@
 }
 @media (max-width: 760px), (max-height: 520px) {
   .noteDialog:has(.richNote) {
-    width: 100vw;
-    height: 100dvh;
-    margin: 0;
-    border: 0;
-    border-radius: 0;
     padding: 0 max(14px, env(safe-area-inset-right))
       max(14px, env(safe-area-inset-bottom))
       max(14px, env(safe-area-inset-left));
