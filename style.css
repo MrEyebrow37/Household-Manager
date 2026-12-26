@@ -1147,3 +1147,37 @@ dialog form label {
 .recipePart .stockRow .stepper .stockCount:focus-visible {
   outline-offset: -2px;
 }
+
+.layout .groceryGroup h3 {
+  padding: 9px 12px;
+}
+.stockRow.groceryRow {
+  display: flex;
+}
+.groceryRow .stepper.buy {
+  flex: none;
+  width: clamp(94px, 30%, 132px);
+  max-width: none;
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+}
+.groceryRow .stepper small {
+  overflow-wrap: anywhere;
+}
+.groceryRow .stockName small {
+  display: block;
+  margin: 0;
+  text-transform: none;
+  color: #607467;
+}
+.groceryRow .discard {
+  flex-basis: 36px;
+}
+.groceryRow button[role="checkbox"], .groceryRow .discard {
+  min-height: 44px;
+}
+@media (max-width: 355px) {
+  .groceryRow .discard, .groceryRow button[role="checkbox"] {
+    min-width: 30px;
+    flex-basis: 30px;
+  }
+}

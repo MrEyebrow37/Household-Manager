@@ -113,9 +113,11 @@ export async function load(page) {
             db
               .from(t)
               .select(
-                i === 1
-                  ? "id,title,category,prep_minutes,instructions,recipe_ingredients(id,pantry_id,item_name,quantity,unit,position)"
-                  : "*",
+                i === 0
+                  ? "*,stock:pantry_items(quantity,unit,tracking_mode,stock_level)"
+                  : i === 1
+                    ? "id,title,category,prep_minutes,instructions,recipe_ingredients(id,pantry_id,item_name,quantity,unit,position)"
+                    : "*",
               )
               .order(
                 i === 2 || i === 4
@@ -145,6 +147,20 @@ export async function write(page, id, changes, version) {
     return;
   }
   const t = db.from(tables[page]);
+  if (page === 0 && id && version) {
+    let q = t.update(changes).eq("id", id).eq("is_checked", version.is_checked);
+    for (const field of ["quantity", "unit"])
+      q =
+        version[field] == null
+          ? q.is(field, null)
+          : q.eq(field, version[field]);
+    const result = await check(q.select("id").maybeSingle());
+    if (!result)
+      throw Error(
+        "This grocery changed. Check its latest quantity and try again.",
+      );
+    return result;
+  }
   if (page === 3 && id && changes && version) {
     const row = await check(
       t

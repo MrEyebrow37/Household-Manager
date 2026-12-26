@@ -1,4 +1,4 @@
-import {Household} from "./Household";
+import { Household } from "./Household";
 import { RecipeRow } from "./RecipeRow";
 import { updatePart } from "./data";
 import Planner from "./Planner";
@@ -26,6 +26,7 @@ import {
   Refrigerator,
   NotebookPen,
   Plus,
+  Minus,
   Check,
   Leaf,
   Soup,
@@ -98,7 +99,9 @@ function App() {
   if (user)
     return db ? (
       <Session user={user} key={user.activityId}>
-        <Household><Home user={user} /></Household>
+        <Household>
+          <Home user={user} />
+        </Household>
       </Session>
     ) : (
       <Home user={user} />
@@ -173,7 +176,9 @@ function App() {
   );
 }
 function Home({ user }) {
-  const [p, P] = useState(/\b(planner|calendar)=/.test(location.search) ? 4 : 0),
+  const [p, P] = useState(
+      /\b(planner|calendar)=/.test(location.search) ? 4 : 0,
+    ),
     [data, D] = useState([[], [], [], []]),
     [edit, E] = useState(null),
     [err, R] = useState(""),
@@ -360,6 +365,21 @@ function Home({ user }) {
       await refresh();
       return false;
     } finally {
+      B(false);
+    }
+  }
+  async function adjustGrocery(x, delta) {
+    if (busy) return;
+    const quantity = Number(((x.quantity ?? 1) + delta).toPrecision(12));
+    if (quantity <= 0) return;
+    B(true);
+    R("");
+    try {
+      await write(0, x.id, { quantity }, x);
+    } catch (e) {
+      R(e.message);
+    } finally {
+      await refresh();
       B(false);
     }
   }
@@ -553,7 +573,7 @@ function Home({ user }) {
                     ShoppingBag,
                   ][i];
                   return rows.length ? (
-                    <article key={cat}>
+                    <article key={cat} className="stockGroup groceryGroup">
                       <h3>
                         <i className={"color" + (i % 4)}>
                           <Icon />
@@ -564,7 +584,10 @@ function Home({ user }) {
                       {rows.map((x) => (
                         <div
                           key={x.id}
-                          className={"row " + (x.is_checked ? "checked" : "")}
+                          className={
+                            "row stockRow groceryRow " +
+                            (x.is_checked ? "checked" : "")
+                          }
                         >
                           {bulk.active ? (
                             bulk.box(x.id, x.item_name)
@@ -582,16 +605,64 @@ function Home({ user }) {
                             </button>
                           )}
                           <button
-                            className="detail"
+                            className="stockName"
                             onClick={() =>
                               bulk.active ? bulk.toggle(x.id) : E(x)
                             }
                           >
                             <b>{x.item_name}</b>
-                            <em>
-                              {x.quantity} {x.unit}
-                            </em>
+                            {x.stock && (
+                              <small>
+                                On hand ·{" "}
+                                {x.stock.tracking_mode === "status"
+                                  ? x.stock.stock_level
+                                  : [x.stock.quantity ?? 0, x.stock.unit].join(
+                                      " ",
+                                    )}
+                              </small>
+                            )}
+                            {bulk.active && (
+                              <small>
+                                {x.quantity} {x.unit}
+                              </small>
+                            )}
                           </button>
+                          {!bulk.active && (
+                            <div
+                              className="stepper buy"
+                              role="group"
+                              aria-label={
+                                "Shopping quantity for " + x.item_name
+                              }
+                            >
+                              <small>
+                                {x.is_checked ? "In cart" : "To buy"}
+                                {x.unit ? " · " + x.unit : ""}
+                              </small>
+                              <button
+                                disabled={busy || !(x.quantity > 1)}
+                                aria-label={"Decrease groceries " + x.item_name}
+                                onClick={() => adjustGrocery(x, -1)}
+                              >
+                                <Minus />
+                              </button>
+                              <button
+                                className="stockCount"
+                                disabled={busy}
+                                aria-label={"Edit quantity for " + x.item_name}
+                                onClick={() => E(x)}
+                              >
+                                {x.quantity ?? 1}
+                              </button>
+                              <button
+                                disabled={busy}
+                                aria-label={"Increase groceries " + x.item_name}
+                                onClick={() => adjustGrocery(x, 1)}
+                              >
+                                <Plus />
+                              </button>
+                            </div>
+                          )}
                           {!bulk.active && (
                             <button
                               className="discard"
