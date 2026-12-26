@@ -25,7 +25,6 @@ import {
   List,
   ListOrdered,
   RemoveFormatting,
-  Plus,
 } from "lucide-react";
 import "./rich-note.css";
 
@@ -324,14 +323,6 @@ export default function RichNote({ note, change }) {
     else chain.setLink({ href: url.href }).run();
   }
   const href = editor.getAttributes("link").href;
-  let total = 0,
-    completed = 0;
-  editor.state.doc.forEach((n) => {
-    if (n.type.name === "checkRow") {
-      total++;
-      if (n.attrs.done) completed++;
-    }
-  });
   const tools = [
     [
       "Checkbox",
@@ -415,31 +406,6 @@ export default function RichNote({ note, change }) {
         </a>
       )}
       <EditorContent editor={editor} />
-      {total > 0 && (
-        <small>
-          {completed} of {total} complete
-        </small>
-      )}
-      <div className="noteHelp">
-        <button
-          type="button"
-          onClick={() =>
-            editor
-              .chain()
-              .focus("end")
-              .insertContentAt(editor.state.doc.content.size, {
-                type: "checkRow",
-              })
-              .run()
-          }
-        >
-          <Plus size={16} />
-          Add task
-        </button>
-        <small>
-          Type / on a new line for blocks. Press Enter twice to leave a list.
-        </small>
-      </div>
     </div>
   );
 }

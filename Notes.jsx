@@ -1,6 +1,7 @@
 import { useBulk } from "./Bulk";
 import React, { useState, useEffect, useRef } from "react";
 import {
+  Ellipsis,
   Folder,
   FolderPlus,
   Pin,
@@ -126,22 +127,105 @@ function NoteEditor({ note, user, folders, shared, path, close }) {
     if (await flush()) close(current.current);
     else leaving.current = false;
   }
+  const [options, showOptions] = useState(false);
   const inherited = shared(draft.folder_id);
   return (
     <Modal close={finish}>
       <section>
         <h2>{note.id ? "Edit note" : "Add note"}</h2>
         <small role="status">{status}</small>
+        <button
+          type="button"
+          aria-label="Note options"
+          title="Folder and sharing"
+          aria-expanded={options}
+          onClick={() => showOptions(!options)}
+        >
+          <Ellipsis size={20} />
+        </button>
         <button onClick={finish} aria-label="Close">
           <X />
         </button>
-        {inherited && (
-          <small>
-            <Users />
-            Shared with household through {path(draft.folder_id)}
-          </small>
-        )}
       </section>
+      {options && (
+        <div className="noteOptions">
+          {inherited && (
+            <small>
+              <Users />
+              Shared with household through {path(draft.folder_id)}
+            </small>
+          )}
+          {owner ? (
+            <>
+              <label>
+                Folder
+                <select
+                  name="folder"
+                  value={draft.folder_id || ""}
+                  onChange={(e) => {
+                    const id = e.target.value || null;
+                    if (
+                      shared(id) &&
+                      !inherited &&
+                      !draft.is_shared &&
+                      !confirm(
+                        "Move into a shared folder? Everyone in your household will be able to read and edit this note.",
+                      )
+                    )
+                      return;
+                    change({ folder_id: id });
+                  }}
+                >
+                  <option value="">Unfiled</option>
+                  {folders.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {path(f.id)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {inherited && (
+                <p>
+                  Everyone in the household can edit this note through its
+                  folder. Direct sharing also applies if you move it out.
+                </p>
+              )}
+              <label>
+                {inherited ? "Direct sharing" : "Share with"}
+                <select
+                  name="share"
+                  value={
+                    draft.shared_email ||
+                    (draft.is_shared ? "household" : "private")
+                  }
+                  onChange={(e) =>
+                    change({
+                      is_shared: e.target.value === "household",
+                      shared_email: e.target.value.includes("@")
+                        ? e.target.value
+                        : null,
+                    })
+                  }
+                >
+                  <option value="private">
+                    {inherited ? "No additional sharing" : "Only me"}
+                  </option>
+                  <option value="household">Entire household</option>
+                  {[
+                    ...new Set([draft.shared_email, ...people].filter(Boolean)),
+                  ].map((a) => (
+                    <option key={a}>{a}</option>
+                  ))}
+                </select>
+              </label>
+            </>
+          ) : (
+            <small>
+              Shared with you · Only the owner can move or share this note.
+            </small>
+          )}
+        </div>
+      )}
       <label>
         Title
         <input
@@ -155,75 +239,6 @@ function NoteEditor({ note, user, folders, shared, path, close }) {
       <React.Suspense fallback={<small>Loading editor…</small>}>
         <RichNote note={note} change={change} />
       </React.Suspense>
-      {owner ? (
-        <>
-          <label>
-            Folder
-            <select
-              name="folder"
-              value={draft.folder_id || ""}
-              onChange={(e) => {
-                const id = e.target.value || null;
-                if (
-                  shared(id) &&
-                  !inherited &&
-                  !draft.is_shared &&
-                  !confirm(
-                    "Move into a shared folder? Everyone in your household will be able to read and edit this note.",
-                  )
-                )
-                  return;
-                change({ folder_id: id });
-              }}
-            >
-              <option value="">Unfiled</option>
-              {folders.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {path(f.id)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {inherited && (
-            <p>
-              Everyone in the household can edit this note through its folder.
-              Direct sharing also applies if you move it out.
-            </p>
-          )}
-          <label>
-            {inherited ? "Direct sharing" : "Share with"}
-            <select
-              name="share"
-              value={
-                draft.shared_email ||
-                (draft.is_shared ? "household" : "private")
-              }
-              onChange={(e) =>
-                change({
-                  is_shared: e.target.value === "household",
-                  shared_email: e.target.value.includes("@")
-                    ? e.target.value
-                    : null,
-                })
-              }
-            >
-              <option value="private">
-                {inherited ? "No additional sharing" : "Only me"}
-              </option>
-              <option value="household">Entire household</option>
-              {[
-                ...new Set([draft.shared_email, ...people].filter(Boolean)),
-              ].map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </select>
-          </label>
-        </>
-      ) : (
-        <small>
-          Shared with you · Only the owner can move or share this note.
-        </small>
-      )}
       {failure && (
         <>
           <p role="alert">{failure}</p>

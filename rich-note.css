@@ -14,8 +14,7 @@
   margin: 12px 0 20px;
 }
 .noteTools,
-.slashChoices,
-.noteHelp {
+.slashChoices {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -59,21 +58,10 @@
   border-radius: 10px;
   box-shadow: 0 8px 16px #21352512;
 }
-.slashChoices button,
-.noteHelp button {
+.slashChoices button {
   font-size: 14px;
   padding: 7px;
   white-space: nowrap;
-}
-.noteHelp {
-  justify-content: space-between;
-  gap: 10px;
-  border-top: 1px solid #e7e8e2;
-  padding-top: 6px;
-}
-.noteHelp small {
-  color: #637469;
-  font-size: 12px;
 }
 .richNote .tiptap {
   min-height: 155px;
@@ -184,9 +172,6 @@
   .noteTools button {
     padding: 9px;
   }
-  .noteHelp {
-    align-items: flex-start;
-  }
   .inlineCheck {
     gap: 3px;
   }
@@ -217,4 +202,24 @@
   position: absolute;
   border-top: 1px solid;
   width: 18px;
+}
+
+.noteOptions {
+  background: #f5f6f0;
+  padding: 12px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.noteOptions label {
+  display: block;
+  font-size: 14px;
+}
+.noteOptions select {
+  font-size: 16px;
+}
+.noteDialog:has(.richNote) > section {
+  gap: 4px;
+}
+.noteDialog:has(.richNote) > section button {
+  padding: 8px;
 }
