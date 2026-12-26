@@ -1,0 +1,220 @@
+.noteDialog:has(.richNote) {
+  width: min(760px, 96vw);
+}
+.noteDialog input[name="title"] {
+  font:
+    500 1.55rem Fraunces,
+    serif;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #dedfd8;
+  padding: 7px 0;
+}
+.richNote {
+  margin: 12px 0 20px;
+}
+.noteTools,
+.slashChoices,
+.noteHelp {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.noteTools {
+  position: sticky;
+  top: 31px;
+  z-index: 1;
+  background: #f5f6f0;
+  padding: 4px;
+  border: 1px solid #e3e6de;
+  border-radius: 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.noteTools select {
+  width: 109px;
+  flex: none;
+  font-size: 14px;
+  padding: 7px 4px;
+  margin: 0 4px 0 0;
+}
+.noteTools button {
+  padding: 8px;
+  flex: none;
+  border-radius: 6px;
+}
+.noteTools button[aria-pressed="true"],
+.slashChoices button:first-child {
+  background: #265940;
+  color: white;
+}
+.slashChoices {
+  flex-wrap: wrap;
+  position: sticky;
+  top: 80px;
+  background: white;
+  z-index: 1;
+  padding: 6px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  box-shadow: 0 8px 16px #21352512;
+}
+.slashChoices button,
+.noteHelp button {
+  font-size: 14px;
+  padding: 7px;
+  white-space: nowrap;
+}
+.noteHelp {
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid #e7e8e2;
+  padding-top: 6px;
+}
+.noteHelp small {
+  color: #637469;
+  font-size: 12px;
+}
+.richNote .tiptap {
+  min-height: 155px;
+  outline: none;
+  padding: 10px 2px 20px;
+  line-height: 1.56;
+  overflow-wrap: anywhere;
+}
+.richNote .tiptap p {
+  margin: 4px 0;
+}
+.richNote .tiptap strong {
+  display: inline;
+}
+.richNote .tiptap :is(h1, h2, h3) {
+  display: block;
+  font-family: Fraunces, serif;
+  margin: 0.6em 0 0.25em;
+  line-height: 1.22;
+}
+.richNote .tiptap h1 {
+  font-size: 1.8em;
+}
+.richNote .tiptap h2 {
+  font-size: 1.45em;
+}
+.richNote .tiptap h3 {
+  font-size: 1.2em;
+}
+.richNote :is(ul, ol) {
+  margin: 4px 0;
+  padding-left: 25px;
+}
+.richNote blockquote {
+  border-left: 3px solid #457557;
+  margin: 12px 0;
+  padding: 3px 14px;
+  background: #f4f7f1;
+}
+.richNote code {
+  background: #f4eee8;
+  color: #864421;
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+.richNote pre {
+  white-space: pre-wrap;
+  background: #f4eee8;
+  padding: 10px;
+  border-radius: 8px;
+}
+.richNote mark {
+  background: #ffe49a;
+}
+.richNote a {
+  color: #26614b;
+  text-decoration: underline;
+}
+.richNote hr {
+  border: 0;
+  border-top: 1px solid #c4d0c7;
+  margin: 16px 0;
+}
+.inlineCheck {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-height: 34px;
+}
+.inlineCheck button {
+  padding: 7px 3px;
+  color: #819087;
+}
+.inlineCheck button svg {
+  width: 16px;
+  height: 18px;
+}
+.inlineCheck .checkGrip {
+  touch-action: none;
+  cursor: grab;
+}
+.inlineCheck input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 7px 4px 0 0;
+  flex: none;
+  accent-color: #265940;
+}
+.checkText {
+  flex: 1;
+  min-width: 0;
+  padding-top: 4px;
+}
+.inlineCheck[data-done="true"] .checkText {
+  text-decoration: line-through;
+  color: #68776d;
+}
+.richNote .dropBefore {
+  box-shadow: 0 -2px #397656;
+}
+.richNote .dropAfter {
+  box-shadow: 0 2px #397656;
+}
+@media (max-width: 620px) {
+  .noteTools {
+    top: 36px;
+  }
+  .noteTools button {
+    padding: 9px;
+  }
+  .noteHelp {
+    align-items: flex-start;
+  }
+  .inlineCheck {
+    gap: 3px;
+  }
+}
+.richNote .ProseMirror {
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  position: relative;
+  font-variant-ligatures: none;
+}
+.richNote .ProseMirror [contenteditable="false"] {
+  white-space: normal;
+}
+.richNote .visitLink {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: 8px;
+  font-size: 14px;
+}
+.richNote .ProseMirror-selectednode {
+  outline: 2px solid #8aac93;
+}
+.richNote .ProseMirror-gapcursor {
+  display: none;
+}
+.richNote .ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+  position: absolute;
+  border-top: 1px solid;
+  width: 18px;
+}

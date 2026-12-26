@@ -13,7 +13,7 @@ import {
   NotebookPen,
 } from "lucide-react";
 import { db, check, persistNote, persistFolder } from "./data";
-import { SortTasks } from "./SortTasks";
+const RichNote = React.lazy(() => import("./RichNote"));
 import "./notes.css";
 
 function Modal({ close, children }) {
@@ -32,101 +32,6 @@ function Modal({ close, children }) {
     </dialog>
   );
 }
-function Tasks({ items = [], change, editing = false, busy = false }) {
-  const [expanded, expand] = useState(false);
-  function group(done) {
-    const subset = items.filter((t) => !!t.done === done);
-    return (
-      <SortTasks
-        items={subset}
-        busy={busy}
-        commit={(ordered) => {
-          let j = 0;
-          change(items.map((t) => (!!t.done === done ? ordered[j++] : t)));
-        }}
-      >
-        {(t, i) => {
-          const index = items.indexOf(t);
-          const patch = (value) =>
-            change(items.map((a, j) => (index === j ? { ...a, ...value } : a)));
-          const box = (
-            <input
-              type="checkbox"
-              disabled={busy}
-              aria-label={editing ? "Complete task " + (i + 1) : undefined}
-              checked={!!t.done}
-              onChange={() => patch({ done: !done })}
-            />
-          );
-          return (
-            <section>
-              {editing ? (
-                <>
-                  {box}
-                  <input
-                    placeholder="Task"
-                    aria-label={"Task " + (i + 1)}
-                    value={t.text}
-                    onChange={(e) => patch({ text: e.target.value })}
-                  />
-                </>
-              ) : (
-                <label>
-                  {box}
-                  {done ? <s>{t.text}</s> : t.text}
-                </label>
-              )}
-              <button
-                type="button"
-                disabled={busy}
-                aria-label={"Delete task " + t.text}
-                onClick={() => {
-                  if (!t.text || confirm("Delete this task?"))
-                    change(items.filter((_, j) => j !== index));
-                }}
-              >
-                <Trash2 />
-              </button>
-            </section>
-          );
-        }}
-      </SortTasks>
-    );
-  }
-  const count = items.filter((x) => x.done).length;
-  return (
-    <div className="tasks">
-      {items.length > 0 && (
-        <small>
-          {count} of {items.length} complete
-        </small>
-      )}
-      {group(false)}
-      {editing && (
-        <button
-          type="button"
-          onClick={() => change([...items, { text: "", done: false }])}
-        >
-          <Plus />
-          Add task
-        </button>
-      )}
-      {count > 0 && (
-        <>
-          <button
-            type="button"
-            aria-expanded={expanded}
-            onClick={() => expand(!expanded)}
-          >
-            {expanded ? "▾" : "▸"} Completed ({count})
-          </button>
-          {expanded && group(true)}
-        </>
-      )}
-    </div>
-  );
-}
-
 function NoteEditor({ note, user, folders, shared, path, close }) {
   const owner = note.user_id === user.id;
   const [draft, set] = useState({
@@ -247,20 +152,9 @@ function NoteEditor({ note, user, folders, shared, path, close }) {
           onChange={(e) => change({ title: e.target.value })}
         />
       </label>
-      <label>
-        Note
-        <textarea
-          name="body"
-          rows={4}
-          value={draft.content || ""}
-          onChange={(e) => change({ content: e.target.value })}
-        />
-      </label>
-      <Tasks
-        editing
-        items={draft.checklist}
-        change={(checklist) => change({ checklist })}
-      />
+      <React.Suspense fallback={<small>Loading editor…</small>}>
+        <RichNote note={note} change={change} />
+      </React.Suspense>
       {owner ? (
         <>
           <label>
