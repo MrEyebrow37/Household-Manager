@@ -1,5 +1,49 @@
 .noteDialog:has(.richNote) {
-  width: min(760px, 96vw);
+  --safe-top: env(safe-area-inset-top, 0px);
+  display: flex;
+  flex-direction: column;
+  width: min(1080px, 96vw);
+  max-width: 100vw;
+  height: 94dvh;
+  max-height: 100dvh;
+  padding: 0 clamp(18px, 4vw, 54px) 20px;
+  overscroll-behavior: contain;
+  scroll-padding-top: calc(120px + var(--safe-top));
+}
+.noteDialog:has(.richNote) > * {
+  flex: none;
+  min-width: 0;
+}
+.noteDialog:has(.richNote) > .richNote,
+.richNote > div:has(> .tiptap) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+}
+.richNote .tiptap {
+  flex: 1 0 auto;
+}
+.noteDialog:has(.richNote) > .green {
+  align-self: flex-end;
+}
+@media (max-width: 760px), (max-height: 520px) {
+  .noteDialog:has(.richNote) {
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    padding: 0 max(14px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom))
+      max(14px, env(safe-area-inset-left));
+  }
+  .noteDialog:has(.richNote) > label {
+    margin: 4px 0;
+  }
+  .noteDialog:has(.richNote) > .richNote {
+    margin: 4px 0 12px;
+  }
 }
 .noteDialog input[name="title"] {
   font:
@@ -21,7 +65,7 @@
 }
 .noteTools {
   position: sticky;
-  top: 31px;
+  top: calc(56px + var(--safe-top));
   z-index: 1;
   background: #f5f6f0;
   padding: 4px;
@@ -50,7 +94,7 @@
 .slashChoices {
   flex-wrap: wrap;
   position: sticky;
-  top: 80px;
+  top: calc(106px + var(--safe-top));
   background: white;
   z-index: 1;
   padding: 6px;
@@ -166,9 +210,6 @@
   box-shadow: 0 2px #397656;
 }
 @media (max-width: 620px) {
-  .noteTools {
-    top: 36px;
-  }
   .noteTools button {
     padding: 9px;
   }
@@ -218,6 +259,8 @@
   font-size: 16px;
 }
 .noteDialog:has(.richNote) > section {
+  top: 0;
+  padding-top: calc(8px + var(--safe-top));
   gap: 4px;
 }
 .noteDialog:has(.richNote) > section button {

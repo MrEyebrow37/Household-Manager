@@ -139,7 +139,10 @@ function NoteEditor({ note, user, folders, shared, path, close }) {
           aria-label="Note options"
           title="Folder and sharing"
           aria-expanded={options}
-          onClick={() => showOptions(!options)}
+          onClick={(e) => {
+            if (!options) e.currentTarget.closest("dialog").scrollTop = 0;
+            showOptions(!options);
+          }}
         >
           <Ellipsis size={20} />
         </button>
